@@ -15,7 +15,7 @@
     clearTimeout(timer);
     message = '';
     const c = await startSignIn();
-    if (c.error) { code = null; message = t('start.failed'); return; }
+    if (c.error) { code = null; message = c.error; return; }
     code = c; waiting = true;
     openSignInPage(c.verifyUrl);
     let interval = Math.max(c.interval, 2) * 1000;
@@ -25,7 +25,7 @@
       const r = await pollSignIn(c.deviceCode);
       if (r.status === 'signed_in') { waiting = false; onsignedin(); return; }
       if (r.status === 'slow_down') interval += 5000;
-      if (['denied', 'expired', 'error'].includes(r.status)) return stop(r.status === 'expired' ? t('start.expired') : t('start.failed'));
+      if (['denied', 'expired', 'error'].includes(r.status)) return stop(r.status === 'expired' ? t('start.expired') : r.error || t('start.failed'));
       timer = setTimeout(tick, interval);
     };
     timer = setTimeout(tick, interval);
