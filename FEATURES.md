@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="README.md">← Back to README</a> &nbsp;·&nbsp;
-  <a href="https://github.com/anandprtp/Antra/releases">Download</a> &nbsp;·&nbsp;
+  <a href="https://github.com/antraverse/Antra/releases">Download</a> &nbsp;·&nbsp;
   <a href="https://patreon.com/AntraVerse">Support Development</a>
 </p>
 

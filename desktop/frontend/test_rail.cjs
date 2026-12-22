@@ -61,7 +61,7 @@ vm.runInNewContext(bundle("export * from './lib/links.ts';"), box);
 const L = box.module.exports;
 const shell = JSON.parse(src('locales/en/shell.json'));
 expect('four links in order: GitHub, Patreon, Telegram, Discord', JSON.stringify(L.COMMUNITY.map((l) => l.id)) === '["github","patreon","telegram","discord"]');
-expect('the repo is anandprtp/Antra', L.GITHUB_URL === 'https://github.com/anandprtp/Antra');
+expect('the repo is antraverse/Antra', L.GITHUB_URL === 'https://github.com/antraverse/Antra');
 expect('Patreon is the one PATREON_URL', L.COMMUNITY[1].url === L.PATREON_URL);
 expect('Telegram and Discord are the v2 invites', L.TELEGRAM_URL === 'https://t.me/antraaverse' && L.DISCORD_URL === 'https://discord.gg/gAJ3QymUta');
 expect('every link is plain https', L.COMMUNITY.every((l) => /^https:\/\/[a-z0-9.-]+\//.test(l.url)));

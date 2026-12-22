@@ -26,7 +26,7 @@
     ['Geist (typeface)', 'SIL Open Font License 1.1', '/fonts/OFL-Geist.txt'],
     ['Nunito (typeface)', 'SIL Open Font License 1.1', '/fonts/OFL-Nunito.txt'],
     ['OpenDyslexic (typeface)', 'CC BY 3.0, Abelardo Gonzalez; based on Bitstream Vera', '/fonts/LICENSE-OpenDyslexic.txt'],
-    ['FFmpeg (audio build)', 'LGPL 2.1 or later; source: github.com/anandprtp/FFmpeg-Audio', '/licenses/THIRD-PARTY.txt'],
+    ['FFmpeg (audio build)', 'LGPL 2.1 or later; source: github.com/antraverse/FFmpeg-Audio', '/licenses/THIRD-PARTY.txt'],
     ['FFmpeg licence text', 'GNU LGPL 2.1', '/licenses/FFmpeg-COPYING.LGPLv2.1'],
     ['LAME (inside FFmpeg)', 'LGPL 2', '/licenses/LAME-COPYING'],
     ['Opus (inside FFmpeg)', 'BSD 3-clause', '/licenses/Opus-COPYING'],

@@ -7,4 +7,4 @@ package selfupdate
 const PublicKey = "kpujxKR63MT2jF2IWuFk62zH111O4Af46k8Yul7QOWE="
 
 // Repo is the public repository whose Releases the app reads.
-const Repo = "anandprtp/Antra"
+const Repo = "antraverse/Antra"

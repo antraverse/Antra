@@ -14,7 +14,7 @@ for (const f of ['LICENSE-OpenDyslexic.txt', 'OFL-Geist.txt', 'OFL-Nunito.txt'])
   ok(`${f} exists next to the fonts`, R(`public/fonts/${f}`).length > 500);
 }
 const tp = R('public/licenses/THIRD-PARTY.txt');
-ok('third-party notice gives the FFmpeg source and replacement note', /github\.com\/anandprtp\/FFmpeg-Audio/.test(tp) && /ANTRA_FFMPEG/.test(tp) && /acoustid\/chromaprint/.test(tp));
+ok('third-party notice gives the FFmpeg source and replacement note', /github\.com\/antraverse\/FFmpeg-Audio/.test(tp) && /ANTRA_FFMPEG/.test(tp) && /acoustid\/chromaprint/.test(tp));
 for (const f of ['THIRD-PARTY.txt', 'FFmpeg-COPYING.LGPLv2.1', 'LAME-COPYING', 'Opus-COPYING']) {
   ok(`About links ${f}`, about.includes(`'/licenses/${f}'`));
   ok(`${f} ships`, R(`public/licenses/${f}`).length > 500);

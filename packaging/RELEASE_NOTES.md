@@ -27,6 +27,6 @@ The build is not notarized. If macOS says it cannot verify Antra: open `Applicat
 
 ### Third-party software
 
-Every build ships `ffmpeg` ([FFmpeg-Audio](https://github.com/anandprtp/FFmpeg-Audio), audio-only FFmpeg 9.1, LGPL 2.1 or later, with LAME and Opus) and `fpcalc` ([Chromaprint](https://github.com/acoustid/chromaprint) 1.6.1, LGPL 2.1 or later). Their source and licences are linked from `licenses/` in each download and from **Settings → About**.
+Every build ships `ffmpeg` ([FFmpeg-Audio](https://github.com/antraverse/FFmpeg-Audio), audio-only FFmpeg 9.1, LGPL 2.1 or later, with LAME and Opus) and `fpcalc` ([Chromaprint](https://github.com/acoustid/chromaprint) 1.6.1, LGPL 2.1 or later). Their source and licences are linked from `licenses/` in each download and from **Settings → About**.
 
 Community: [Telegram](https://t.me/antraaverse) · [Discord](https://discord.gg/gAJ3QymUta) · support on [Patreon](https://patreon.com/AntraVerse)

@@ -18,7 +18,7 @@ let fail = 0, n = 0;
 const ok = (l, c, d) => { n++; if (!c) { fail++; console.log('FAIL', l, d === undefined ? '' : JSON.stringify(d)); } };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const I = (o) => ({ state: 'idle', kind: 'exe', problem: '', current: '3.0.0', latest: '', notesUrl: '', done: 0, total: 0, checked: 0, ...o });
-const avail = I({ state: 'available', latest: '3.0.1', notesUrl: 'https://github.com/anandprtp/Antra/releases/tag/v3.0.1' });
+const avail = I({ state: 'available', latest: '3.0.1', notesUrl: 'https://github.com/antraverse/Antra/releases/tag/v3.0.1' });
 
 // the bar
 ok('available: notes, update, not now', eq(U.banner(avail, '', false)?.actions, ['notes', 'update', 'dismiss']));

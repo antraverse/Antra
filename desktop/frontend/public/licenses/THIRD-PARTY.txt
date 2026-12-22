@@ -7,7 +7,7 @@ processes; it does not link to them.
    FFmpeg-LICENSE.md). It statically includes LAME 3.100 (LGPL 2, LAME-COPYING) and
    libopus 1.6.1 (BSD 3-clause, Opus-COPYING).
    Complete corresponding source, unchanged upstream tarballs, build scripts and the exact
-   configure lines: https://github.com/anandprtp/FFmpeg-Audio
+   configure lines: https://github.com/antraverse/FFmpeg-Audio
    (commit 4a144b6, build-scripts/build.sh and build-macos.sh with PROFILE=lossless).
 
    Replacing it: you may use your own build of FFmpeg instead. Put it next to Antra as
