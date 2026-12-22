@@ -21,7 +21,7 @@ permissions:
 env:
   WAILS_VERSION: v2.12.0
   NODE_VERSION: '22'
-  # anandprtp/FFmpeg-Audio main, "build: lossless profile" (FFmpeg 9.1, LAME 3.100, Opus 1.6.1, LGPL 2.1+)
+  # antraverse/FFmpeg-Audio main, "build: lossless profile" (FFmpeg 9.1, LAME 3.100, Opus 1.6.1, LGPL 2.1+)
   FFMPEG_AUDIO_REF: 4a144b67eddffbcc9c9a6592379d631ed3a25389
 
 jobs:
@@ -70,7 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: anandprtp/FFmpeg-Audio
+          repository: antraverse/FFmpeg-Audio
           ref: ${{ env.FFMPEG_AUDIO_REF }}
           path: ffa
       - uses: actions/cache@v4
@@ -140,7 +140,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: anandprtp/FFmpeg-Audio
+          repository: antraverse/FFmpeg-Audio
           ref: ${{ env.FFMPEG_AUDIO_REF }}
           path: ffa
       - uses: actions/download-artifact@v4

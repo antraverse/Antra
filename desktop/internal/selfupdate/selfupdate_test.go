@@ -229,7 +229,7 @@ func TestSourceHosts(t *testing.T) {
 	}
 	g := GitHub(Repo)
 	for raw, want := range map[string]bool{
-		"https://github.com/anandprtp/Antra/releases/latest/download/latest.json": true,
+		"https://github.com/antraverse/Antra/releases/latest/download/latest.json": true,
 		"https://release-assets.githubusercontent.com/x":                          true,
 		"http://github.com/x":           false,
 		"https://github.com:8443/x":     false,

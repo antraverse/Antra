@@ -29,7 +29,7 @@ const MUT = [
   ['lib/icons.ts', 'a link icon is gone', '"messages-square":', '"messages-squar":', RAIL],
   ['views/Settings/About.svelte', 'a Discord invite outside lib/links.ts', '<script lang="ts">', '<script lang="ts">\n  // https://discord.gg/abc', CLEAN],
   ['views/Settings/About.svelte', 'a Telegram link outside lib/links.ts', '<script lang="ts">', '<script lang="ts">\n  // https://t.me/abc', CLEAN],
-  ['views/Settings/About.svelte', 'the repo link outside lib/links.ts', '<script lang="ts">', '<script lang="ts">\n  // https://github.com/anandprtp/Antra', CLEAN],
+  ['views/Settings/About.svelte', 'the repo link outside lib/links.ts', '<script lang="ts">', '<script lang="ts">\n  // https://github.com/antraverse/Antra', CLEAN],
 ];
 const run = (test) => cp.spawnSync('node', test === CLEAN ? [path.join(__dirname, test), path.join(tmp, 'src')] : [path.join(__dirname, test)],
   { env: { ...process.env, ANTRA_SRC: path.join(tmp, 'src') }, encoding: 'utf8' });

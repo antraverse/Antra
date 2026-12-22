@@ -15,7 +15,7 @@
 <p align="center">
   <a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
-  <a href="https://github.com/anandprtp/Antra-Go">Antra-GO</a> &nbsp;·&nbsp;
+  <a href="https://github.com/antraverse/Antra-Go">Antra-GO</a> &nbsp;·&nbsp;
   <a href="https://discord.gg/gAJ3QymUta">Discord</a> &nbsp;·&nbsp;
   <a href="https://t.me/antraaverse">Telegram</a>
 </p>
@@ -31,10 +31,10 @@ Free for Windows, macOS and Linux. One app, nothing else to install.
 
 | Your computer | Download |
 |:--|:--|
-| Windows 10 or 11 | [**Antra.exe**](https://github.com/anandprtp/Antra/releases/latest/download/Antra.exe) |
-| Mac with Apple silicon | [**Antra-macOS.dmg**](https://github.com/anandprtp/Antra/releases/latest/download/Antra-macOS.dmg) |
-| Mac with Intel | [**Antra-macOS-Intel.dmg**](https://github.com/anandprtp/Antra/releases/latest/download/Antra-macOS-Intel.dmg) |
-| Linux | [**Antra-Linux.AppImage**](https://github.com/anandprtp/Antra/releases/latest/download/Antra-Linux.AppImage) (needs `webkit2gtk-4.1`)<br>[**Antra-Linux.flatpak**](https://github.com/anandprtp/Antra/releases/latest/download/Antra-Linux.flatpak) (nothing else needed) |
+| Windows 10 or 11 | [**Antra.exe**](https://github.com/antraverse/Antra/releases/latest/download/Antra.exe) |
+| Mac with Apple silicon | [**Antra-macOS.dmg**](https://github.com/antraverse/Antra/releases/latest/download/Antra-macOS.dmg) |
+| Mac with Intel | [**Antra-macOS-Intel.dmg**](https://github.com/antraverse/Antra/releases/latest/download/Antra-macOS-Intel.dmg) |
+| Linux | [**Antra-Linux.AppImage**](https://github.com/antraverse/Antra/releases/latest/download/Antra-Linux.AppImage) (needs `webkit2gtk-4.1`)<br>[**Antra-Linux.flatpak**](https://github.com/antraverse/Antra/releases/latest/download/Antra-Linux.flatpak) (nothing else needed) |
 
 Downloads need a free Antra account. Antra opens your browser to sign you in, so the app never sees your password. A free account has a daily download allowance.
 
@@ -97,13 +97,13 @@ The audio analyser draws a spectrogram of any file and tells you whether it is r
 
 ## Antra-GO
 
-[**Antra-GO**](https://github.com/anandprtp/Antra-Go) is the app for Antra's supporters. It also plays your lossless and hi-res library, and adds Dolby Atmos and faster downloads.
+[**Antra-GO**](https://github.com/antraverse/Antra-Go) is the app for Antra's supporters. It also plays your lossless and hi-res library, and adds Dolby Atmos and faster downloads.
 
 ## Third-party software
 
 Antra runs two helper programs as separate processes. On Windows they are packed inside `Antra.exe`.
 
-- **ffmpeg**: an audio-only FFmpeg build ([FFmpeg-Audio](https://github.com/anandprtp/FFmpeg-Audio)), LGPL 2.1 or later, with LAME (LGPL) and Opus (BSD). The full source and build scripts are in that repository. To use your own build, put it next to Antra or set `ANTRA_FFMPEG`.
+- **ffmpeg**: an audio-only FFmpeg build ([FFmpeg-Audio](https://github.com/antraverse/FFmpeg-Audio)), LGPL 2.1 or later, with LAME (LGPL) and Opus (BSD). The full source and build scripts are in that repository. To use your own build, put it next to Antra or set `ANTRA_FFMPEG`.
 - **fpcalc**: [Chromaprint](https://github.com/acoustid/chromaprint), LGPL 2.1 or later, for the optional audio fingerprint check. Swap it the same way, or set `ANTRA_FPCALC`.
 
 The licence texts ship with every build and are shown in **Settings → About**.
@@ -118,7 +118,7 @@ Antra takes real time to build and keep running. If it is useful to you, you can
 
 ## Contributing
 
-I am not looking for contributions at the moment, and pull requests may not be merged. If you find a bug or have an idea, [open an issue](https://github.com/anandprtp/Antra/issues) and I will look at it when I can.
+I am not looking for contributions at the moment, and pull requests may not be merged. If you find a bug or have an idea, [open an issue](https://github.com/antraverse/Antra/issues) and I will look at it when I can.
 
 ## Disclaimer
 
@@ -140,5 +140,5 @@ Album covers in the screenshots are public-domain works from [The Metropolitan M
 <br>
 
 <p align="center">
-  <sub>Made by <a href="https://github.com/anandprtp">Hoshiyaar Singh</a> · <a href="https://github.com/anandprtp/Antra/issues">Report an issue</a> · <a href="https://discord.gg/gAJ3QymUta">Discord</a> · <a href="https://t.me/antraaverse">Telegram</a></sub>
+  <sub>Made by <a href="https://github.com/antraverse">Hoshiyaar Singh</a> · <a href="https://github.com/antraverse/Antra/issues">Report an issue</a> · <a href="https://discord.gg/gAJ3QymUta">Discord</a> · <a href="https://t.me/antraaverse">Telegram</a></sub>
 </p>

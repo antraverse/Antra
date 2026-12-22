@@ -11,7 +11,7 @@ const RULES = [
 ];
 const PATREON = /patreon\.com\//i;
 // the community links (Star on GitHub, Telegram, Discord) live only in lib/links.ts too, like Patreon
-const COMMUNITY = /(?<![\w.-])t\.me\/|discord\.(?:gg|com)\/|github\.com\/anandprtp\/Antra(?![\w-])/i;
+const COMMUNITY = /(?<![\w.-])t\.me\/|discord\.(?:gg|com)\/|github\.com\/antraverse\/Antra(?![\w-])/i;
 // a storage key literal: any 'antra.' / 'antra-' string, or a literal handed straight to localStorage
 const KEY_LIT = /['"`](antra[.-][\w.-]*)['"`]/g;
 const LS_LIT = /localStorage\.(?:get|set|remove)Item\(\s*['"`]([^'"`]+)['"`]/g;

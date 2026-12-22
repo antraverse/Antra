@@ -6,7 +6,7 @@ checks it, swaps it in and offers **Restart now**. Nothing is installed that the
 ## How it works
 
 1. **Check** (at start + 15 s, then every 6 hours, while Settings > About "Check for updates" is on; or "Check now").
-   The app reads `https://github.com/anandprtp/Antra/releases/latest/download/latest.json`. That URL always points
+   The app reads `https://github.com/antraverse/Antra/releases/latest/download/latest.json`. That URL always points
    at the newest release marked *latest*, which is never a pre-release. It is a plain download, not the GitHub
    REST API, so there is no 60-requests-per-hour API quota and no token. A 403/429 answer is treated as a rate
    limit: the app waits `Retry-After` (at least 1 hour) before it asks again.
