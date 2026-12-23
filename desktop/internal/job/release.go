@@ -3,6 +3,7 @@ package job
 import (
 	"context"
 	"errors"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -48,6 +49,9 @@ type Summary struct {
 // downloadTrack is DownloadTrack; a var so tests can stub it.
 var downloadTrack = DownloadTrack
 
+// transientWaits are the pauses before each extra try of a track whose sources failed transiently.
+var transientWaits = []time.Duration{5 * time.Second, 20 * time.Second}
+
 // DownloadRelease downloads tracks one at a time (the free lane allows one stream slot).
 // A failed track never stops the run; signed-out and cancel do.
 func DownloadRelease(ctx context.Context, c *freelane.Client, p Library, tracks []meta.Track, cfg Config, ev func(RowEvent)) (s Summary) {
@@ -80,9 +84,18 @@ func DownloadRelease(ctx context.Context, c *freelane.Client, p Library, tracks 
 			return s
 		}
 		ev(RowEvent{RowID: t.RowID, State: "downloading"})
-		res, err := downloadTrack(ctx, c, pl, t, cfg, func(d, tot int64) {
-			ev(RowEvent{RowID: t.RowID, State: "downloading", Done: d, Total: tot})
-		})
+		prog := func(d, tot int64) { ev(RowEvent{RowID: t.RowID, State: "downloading", Done: d, Total: tot}) }
+		res, err := downloadTrack(ctx, c, pl, t, cfg, prog)
+		// A track that failed only because the lane was busy or the connection dropped is tried again (fresh id
+		// lookup, every source) after a pause, as a manual retry would; until now a long run marked it failed.
+		for _, wait := range transientWaits {
+			var ns *NoSourceError
+			if !errors.As(err, &ns) || !ns.Transient || pause(ctx, wait) != nil {
+				break
+			}
+			log.Printf("%s - %s: busy or connection dropped, trying again", t.Artist, t.Title)
+			res, err = downloadTrack(ctx, c, pl, t, cfg, prog)
+		}
 		var dl *ErrDailyLimit
 		switch {
 		case err == nil:

@@ -187,3 +187,55 @@ func TestCancel(t *testing.T) {
 		t.Fatalf("%+v", e)
 	}
 }
+
+// A track whose sources failed only transiently (busy lane, dropped connection) is tried again after a pause
+// before its row is marked failed; a plain "not available" answer is not (negative control).
+func TestTransientFailureRetriedBeforeFailed(t *testing.T) {
+	var waited []time.Duration
+	old := pause
+	pause = func(_ context.Context, d time.Duration) error { waited = append(waited, d); return nil }
+	t.Cleanup(func() { pause = old })
+	calls := map[string]int{}
+	stub(t, func(_ context.Context, tr meta.Track, _ func(d, tot int64)) (Result, error) {
+		calls[tr.RowID]++
+		switch {
+		case tr.RowID == "busy" && calls["busy"] < 3: // fails twice, works on the last try
+			return Result{}, &NoSourceError{Reasons: []string{"qobuz:hires: download interrupted"}, Transient: true}
+		case tr.RowID == "gone":
+			return Result{}, &NoSourceError{Reasons: []string{"qobuz:hires: not available"}}
+		case tr.RowID == "down":
+			return Result{}, &NoSourceError{Reasons: []string{"qobuz:hires: timed out"}, Transient: true}
+		}
+		return Result{Path: "p"}, nil
+	})
+	s, evs := collect(context.Background(), rows("busy", "gone", "down"))
+	if calls["busy"] != 3 || calls["gone"] != 1 || calls["down"] != 1+len(transientWaits) {
+		t.Fatalf("calls %v", calls)
+	}
+	if e, _ := final(evs, "busy"); e.State != "done" {
+		t.Fatalf("busy ended %+v", e)
+	}
+	if e, _ := final(evs, "down"); e.State != "failed" || e.Kind != "no_source" {
+		t.Fatalf("down ended %+v", e)
+	}
+	if s.Done != 1 || s.Failed != 2 || len(waited) != 2*len(transientWaits) || waited[0] != transientWaits[0] || waited[1] != transientWaits[1] {
+		t.Fatalf("%+v waited %v", s, waited)
+	}
+}
+
+// A cancel during the pause ends the run instead of trying again.
+func TestTransientRetryStopsOnCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	old := pause
+	pause = func(c context.Context, _ time.Duration) error { cancel(); return c.Err() }
+	t.Cleanup(func() { pause = old })
+	calls := 0
+	stub(t, func(context.Context, meta.Track, func(d, tot int64)) (Result, error) {
+		calls++
+		return Result{}, &NoSourceError{Transient: true}
+	})
+	s, _ := collect(ctx, rows("a", "b"))
+	if calls != 1 || !s.Cancelled {
+		t.Fatalf("calls %d %+v", calls, s)
+	}
+}
