@@ -89,6 +89,17 @@ const S = (p) => { let v; p.subscribe((x) => (v = x))(); return v; };
   ok('ended goes to the next song', S(p).i === 1);
   p.onError(); ok('error stops and flags', !S(p).playing && S(p).error);
   p.next(); await tick(); ok('next clears the error', !S(p).error);
+  // V301-LINUX-AUDIO: an undecodable track is asked once from Go as WAV; a WAV that fails too stops with the error
+  const w = fakeAudio(); const asked = [];
+  const pw = L.createPlayer(w, async (id) => { asked.push(id); return '/local/w/tok'; });
+  pw.playList(list, 0); await tick();
+  await pw.onError(); await tick();
+  ok('error falls back to the WAV', asked.join() === 'au0' && w.src === '/local/w/tok' && !S(pw).error && S(pw).playing, { asked, src: w.src });
+  await pw.onError();
+  ok('a failing WAV is not asked again', asked.length === 1 && S(pw).error && !S(pw).playing);
+  const w2 = fakeAudio(); const pn = L.createPlayer(w2, async () => '');
+  pn.playList(list, 0); await tick(); await pn.onError();
+  ok('no WAV -> error as before', S(pn).error && w2.src === '/local/a/au0');
   const b = fakeAudio(); b.failPlay = true;
   const q = L.createPlayer(b);
   q.playList(list, 0); await tick();

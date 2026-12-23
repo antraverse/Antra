@@ -10,7 +10,7 @@
   import Detail from '../../components/local/Detail.svelte';
   import PlayerBar from '../../components/local/PlayerBar.svelte';
   import Lyrics from '../../components/local/Lyrics.svelte';
-  import { LocalLibrary, LocalRelease, LocalLyrics, LocalShowInFolder } from '../../lib/api';
+  import { LocalLibrary, LocalRelease, LocalLyrics, LocalShowInFolder, Playable } from '../../lib/api';
   import { byKind, search, tabOf, openOf, artURL, current, createPlayer, type Release, type LocalTrack, type Lyrics as L, type Player } from '../../lib/local';
   import { stopPreview } from '../../lib/player.svelte';
   import { analyzeLocalFile } from '../Tools/store';
@@ -62,7 +62,7 @@
   // ── the player ──
   let audio = $state<HTMLAudioElement>();
   let player = $state<Player | null>(null);
-  $effect(() => { if (audio && !player) player = createPlayer(audio); });
+  $effect(() => { if (audio && !player) player = createPlayer(audio, Playable); });
   $effect(() => () => audio?.pause());
   let from = $state<Release | null>(null); // the release that is playing, for its art and the bar's link
   const st = $derived(player ? $player : null);

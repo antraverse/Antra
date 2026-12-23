@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -45,8 +46,13 @@ func (e *ErrDailyLimit) Error() string {
 }
 func (e *ErrDailyLimit) Unwrap() error { return e.Err }
 
-// NoSourceError carries why each source failed; errors.Is(err, ErrNoSource) matches.
-type NoSourceError struct{ Reasons []string }
+// NoSourceError carries why each source failed; errors.Is(err, ErrNoSource) matches. Transient is set when at
+// least one source failed for a passing reason (busy gateway, held slot, dropped or timed-out connection), so a
+// later try of the same track may work: DownloadRelease retries such a track before it marks the row failed.
+type NoSourceError struct {
+	Reasons   []string
+	Transient bool
+}
 
 func (e *NoSourceError) Error() string {
 	return ErrNoSource.Error() + ": " + strings.Join(e.Reasons, "; ")
@@ -268,6 +274,16 @@ func short(err error) string {
 	return "failed"
 }
 
+// transient says a step failed for a reason that passes: the gateway was busy or unreachable, a held slot
+// stayed held, or the connection dropped or timed out. "Not available", a wrong body or no match are not.
+func transient(err error) bool {
+	var le *freelane.LimitError
+	var ne net.Error
+	return errors.Is(err, freelane.ErrUnavailable) || errors.Is(err, download.ErrShort) ||
+		errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.ErrUnexpectedEOF) ||
+		(errors.As(err, &ne) && !errors.Is(err, context.Canceled)) || (errors.As(err, &le) && le.Kind == "rate_limited")
+}
+
 // claim makes sure a .part is only ever resumed by the source that wrote it: a marker file
 // "<part>.src" holds service:quality:id. A part without a matching marker is deleted.
 func claim(part, key string) {
@@ -375,6 +391,7 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 	}
 	validISRC := isrcRe.MatchString(strings.ToUpper(strings.TrimSpace(t.ISRC)))
 	reasons, debug := skipped, []string(nil)
+	passing := false // a step failed for a transient reason (see NoSourceError.Transient)
 	var daily *ErrDailyLimit
 	var ids freelane.IDs
 	var idsErr error
@@ -415,6 +432,7 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 		fail := func(err error, why string) {
 			reasons = append(reasons, label+": "+why)
 			debug = append(debug, label+": "+err.Error())
+			passing = passing || transient(err)
 			if claimed {
 				rmPart(part)
 			}
@@ -590,7 +608,7 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 	if daily != nil {
 		return Result{Reasons: reasons, Debug: debug}, daily
 	}
-	return Result{Reasons: reasons, Debug: debug}, &NoSourceError{Reasons: reasons}
+	return Result{Reasons: reasons, Debug: debug}, &NoSourceError{Reasons: reasons, Transient: passing}
 }
 
 // classify maps errors that end the whole track (not just one source).

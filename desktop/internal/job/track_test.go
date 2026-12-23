@@ -6,6 +6,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +15,7 @@ import (
 	"time"
 
 	"github.com/anandprtp/Antra/desktop/internal/devicekey"
+	"github.com/anandprtp/Antra/desktop/internal/download"
 	"github.com/anandprtp/Antra/desktop/internal/format"
 	"github.com/anandprtp/Antra/desktop/internal/freelane"
 	"github.com/anandprtp/Antra/desktop/internal/freelane/freelanetest"
@@ -224,8 +227,34 @@ func TestIDsFailureReason(t *testing.T) {
 	fk.Force["/go/v1/free/ids"] = &freelanetest.Forced{Status: 503, Kind: "x"}
 	_, err := DownloadTrack(ctx, c, p, track, cfg16, nil)
 	var ns *NoSourceError
-	if !errors.As(err, &ns) || ns.Reasons[1] != "tidal:lossless: id lookup failed (temporarily unavailable)" {
-		t.Fatalf("%v", err)
+	if !errors.As(err, &ns) || ns.Reasons[1] != "tidal:lossless: id lookup failed (temporarily unavailable)" || !ns.Transient {
+		t.Fatalf("%v %+v", err, ns)
+	}
+}
+
+// Negative control: every source answering "not available" is final, not transient.
+func TestNotAvailableIsNotTransient(t *testing.T) {
+	c, fk, p := setup(t)
+	fk.IDsBody = map[string]any{"deezer": nil, "tidal": nil, "asin": nil}
+	_, err := DownloadTrack(ctx, c, p, meta.Track{Title: track.Title, Artist: track.Artist, ISRC: track.ISRC}, cfg16, nil)
+	var ns *NoSourceError
+	if !errors.As(err, &ns) || ns.Transient {
+		t.Fatalf("%v %+v", err, ns)
+	}
+}
+
+func TestTransientKinds(t *testing.T) {
+	for _, e := range []error{freelane.ErrUnavailable, download.ErrShort, context.DeadlineExceeded, io.ErrUnexpectedEOF,
+		&freelane.LimitError{Kind: "rate_limited"}, &net.OpError{Op: "read", Err: errors.New("connection reset")}} {
+		if !transient(e) {
+			t.Errorf("%v should be transient", e)
+		}
+	}
+	for _, e := range []error{freelane.ErrNotAvailable, freelane.ErrNoISRC, &download.WrongBodyError{}, context.Canceled,
+		&freelane.LimitError{Kind: "daily_limit"}, errors.New("no match")} {
+		if transient(e) {
+			t.Errorf("%v should not be transient", e)
+		}
 	}
 }
 
@@ -421,5 +450,25 @@ func TestAllSourcesDisabledNote(t *testing.T) {
 	s := DownloadRelease(ctx, c, nil, []meta.Track{track}, cfg, func(RowEvent) {})
 	if len(s.Notes) == 0 || !strings.Contains(s.Notes[0], "turned off") {
 		t.Fatalf("summary notes %v", s.Notes)
+	}
+}
+
+// The playlist case: a busy id lookup fails every source of a link without its own ids; the same track tried
+// again (what DownloadRelease now does after a pause) looks the ids up afresh and is saved.
+func TestBusyLookupThenFreshTryWorks(t *testing.T) {
+	c, fk, p := setup(t)
+	fk.Stream("deezer", "111", flac(5000), "audio/flac")
+	fk.IDsBody = map[string]any{"deezer": "111", "tidal": nil, "asin": nil}
+	fk.Force["/go/v1/free/ids"] = &freelanetest.Forced{Status: 503, Kind: "x", Times: 1}
+	tr := track
+	tr.DeezerID = ""
+	_, err := DownloadTrack(ctx, c, p, tr, cfg16, nil)
+	var ns *NoSourceError
+	if !errors.As(err, &ns) || !ns.Transient {
+		t.Fatalf("first try %v", err)
+	}
+	r, err := DownloadTrack(ctx, c, p, tr, cfg16, nil)
+	if err != nil || r.Source != "deezer" {
+		t.Fatalf("second try %+v %v", r, err)
 	}
 }

@@ -60,7 +60,9 @@ function storedVolume(): number {
   try { const v = Number(localStorage.getItem(VOL_KEY)); return localStorage.getItem(VOL_KEY) !== null && v > 0 && v <= 1 ? v : 1; } catch { return 1; }
 }
 
-export function createPlayer(audio: AudioLike) {
+/** `playable` (Go's Playable) gives a WAV URL for a track the webview could not decode: Linux WebKitGTK plays
+ *  through the host's GStreamer, which may lack the FLAC/AAC/MP3 plugins (V301-LINUX-AUDIO). */
+export function createPlayer(audio: AudioLike, playable?: (id: string) => Promise<string>) {
   const st = writable<PlayerState>({ list: [], i: -1, playing: false, time: 0, duration: 0, volume: storedVolume(), error: false });
   audio.volume = get(st).volume;
   let last = get(st).volume; // the last non-zero volume, which unmute restores and which is kept as the start volume
@@ -99,7 +101,20 @@ export function createPlayer(audio: AudioLike) {
     // the view forwards the element's events here
     onTime() { set({ time: audio.currentTime, duration: Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : get(st).duration }); },
     onEnded() { api.next(); },
-    onError() { set({ playing: false, error: true }); },
+    async onError() {
+      const s = get(st), t = s.list[s.i];
+      const id = t ? t.audio_id || t.id : '';
+      if (id && playable && audio.src.includes(audioURL(id))) { // once per track: the WAV's own error ends it
+        let u = '';
+        try { u = await playable(id); } catch { u = ''; }
+        if (u && current(get(st)) === t) {
+          audio.src = u;
+          try { void Promise.resolve(audio.play()).catch(() => set({ playing: false })); } catch { set({ playing: false }); }
+          return;
+        }
+      }
+      set({ playing: false, error: true });
+    },
     onPause() { set({ playing: false }); },
     onPlay() { set({ playing: true }); },
   };
