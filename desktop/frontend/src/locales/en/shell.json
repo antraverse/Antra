@@ -18,7 +18,8 @@
     "mylibrary": "My Library",
     "local": "Downloaded Music",
     "history": "History",
-    "tools": "Tools"
+    "tools": "Tools",
+    "sources": "Sources"
   },
   "links": {
     "label": "Community",

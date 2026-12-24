@@ -16,7 +16,7 @@
 
   const MAIN: [RName, string, IconName][] = [
     ['download', 'shell.nav.download', 'download'], ['search', 'shell.nav.search', 'search'], ['discover', 'shell.nav.discover', 'sparkles'],
-    ['mylibrary', 'shell.nav.mylibrary', 'library'], ['local', 'shell.nav.local', 'disc'], ['history', 'shell.nav.history', 'history'], ['tools', 'shell.nav.tools', 'waveform'],
+    ['mylibrary', 'shell.nav.mylibrary', 'library'], ['local', 'shell.nav.local', 'disc'], ['history', 'shell.nav.history', 'history'], ['tools', 'shell.nav.tools', 'waveform'], ['sources', 'shell.nav.sources', 'server'],
   ];
   const active = (n: RName) => $route.name === n;
 </script>
