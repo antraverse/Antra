@@ -324,6 +324,12 @@ func gatewayID(service string, ids freelane.IDs) string {
 	return map[string]string{"deezer": ids.Deezer, "tidal": ids.Tidal, "amazon": ids.ASIN, "apple": ids.Apple, "qobuz": ids.Qobuz}[service]
 }
 
+// tryStep is one source attempt; byLookup takes the Apple id from the ISRC lookup instead of the link.
+type tryStep struct {
+	format.Step
+	byLookup bool
+}
+
 // DownloadTrack walks the format's source ladder until one step gives a file it can place.
 func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Track, cfg Config, progress func(done, total int64)) (res Result, err error) {
 	ext := cfg.Format.Ext()
@@ -422,7 +428,15 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 	if noFF { // a FLAC body is all that can be used; an MP4 is refused at the 12-byte sniff
 		accept = func(k media.Kind) bool { return k == media.FLAC }
 	}
+	// An Apple link's own song goes first (v2 did); its ISRC twin follows, since one can stream where the other cannot.
+	run := make([]tryStep, 0, len(steps)+1)
 	for _, s := range steps {
+		run = append(run, tryStep{Step: s})
+		if s.Kind == format.Gateway && s.Service == "apple" && t.AppleID != "" {
+			run = append(run, tryStep{Step: s, byLookup: true})
+		}
+	}
+	for _, s := range run {
 		label := s.Service
 		if s.Quality != "" {
 			label += ":" + s.Quality
@@ -437,7 +451,7 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 				rmPart(part)
 			}
 		}
-		if noFF && needsFFmpeg(cfg.Format, s) {
+		if noFF && needsFFmpeg(cfg.Format, s.Step) {
 			fail(errors.New("ffmpeg not found"), needsFF)
 			continue
 		}
@@ -474,6 +488,10 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 				id = t.QobuzID
 			case "tidal":
 				id = t.TidalID
+			case "apple":
+				if !s.byLookup {
+					id = t.AppleID
+				}
 			}
 			if id == "" {
 				if err := lookup(); err != nil && !errors.Is(err, freelane.ErrNoISRC) {
@@ -483,6 +501,9 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 					continue
 				}
 				id = gatewayID(s.Service, ids)
+				if s.byLookup && (id == "" || id == t.AppleID) { // nothing new to try
+					continue
+				}
 			}
 			if id == "" {
 				e := freelane.ErrNotAvailable

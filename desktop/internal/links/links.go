@@ -174,6 +174,9 @@ func Parse(raw string) (Link, error) {
 	case hostIs(YouTubeMusic, h):
 		return parseYT(raw, u)
 	}
+	if strings.HasPrefix(strings.TrimPrefix(h, "www."), "audible.") { // asked for often (audible.com, .co.uk, .de, ...)
+		return Link{}, errors.New("Audible audiobooks are not supported in Antra")
+	}
 	return Link{}, fmt.Errorf("unsupported site: %s", h)
 }
 

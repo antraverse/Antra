@@ -202,7 +202,7 @@ func activateMessage(err error) string {
 		return "This account is signed in on too many devices. Sign out on another device, or " + humanWait(le.RetryAfter) + "."
 	}
 	if errors.As(err, &le) && le.Kind == "account_too_new" {
-		return "New accounts can use the app one day after sign-up. Please " + humanWait(le.RetryAfter) + "."
+		return "New accounts have a short wait before they can use the app. Please " + humanWait(le.RetryAfter) + "."
 	}
 	if errors.As(err, &le) && le.Kind == "rate_limited" {
 		return "Too many sign-ins from this network today. Please " + humanWait(le.RetryAfter) + "."

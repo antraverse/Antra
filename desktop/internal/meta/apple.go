@@ -258,6 +258,9 @@ func (it apItem) track() (Track, bool) {
 		DiscNumber: a.DiscNumber, Explicit: a.explicit(), ArtURL: a.art(), Source: "apple",
 		Genres: a.GenreNames, Composer: a.ComposerName, AudioTraits: a.AudioTraits, ISWC: a.ISWC,
 		UPC: a.UPC, Label: a.RecordLabel}
+	if appleIDRe.MatchString(it.ID) {
+		t.AppleID = it.ID
+	}
 	if len(a.Previews) > 0 {
 		t.PreviewURL = httpsOnly(a.Previews[0].URL)
 	}
@@ -405,6 +408,7 @@ type itItem struct {
 	CollectionName string `json:"collectionName"`
 	ReleaseDate    string `json:"releaseDate"`
 	Millis         int    `json:"trackTimeMillis"`
+	TrackID        int    `json:"trackId"`
 	TrackNumber    int    `json:"trackNumber"`
 	DiscNumber     int    `json:"discNumber"`
 	TrackCount     int    `json:"trackCount"`
@@ -432,6 +436,9 @@ func (it itItem) track() (Track, bool) {
 		ArtURL: it.art(), PreviewURL: httpsOnly(it.Preview), Source: "apple", TrackTotal: it.TrackCount}
 	if it.Genre != "" {
 		t.Genres = []string{it.Genre}
+	}
+	if it.TrackID > 0 {
+		t.AppleID = strconv.Itoa(it.TrackID)
 	}
 	if it.CollectionID != 0 {
 		t.AlbumID = strconv.Itoa(it.CollectionID)

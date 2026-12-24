@@ -474,3 +474,31 @@ func TestFetchShortChunkedBody(t *testing.T) {
 		t.Fatalf("part not kept at 1200: %v %v", st, e)
 	}
 }
+
+// A body that stops sending without closing is dropped after stallAfter and resumed, not waited on forever.
+func TestStalledBodyResumes(t *testing.T) {
+	defer func(d time.Duration) { stallAfter = d }(stallAfter)
+	stallAfter = 50 * time.Millisecond
+	d := body(600 << 10)
+	var froms []int64
+	open := func(_ context.Context, from int64) (*freelane.Stream, error) {
+		froms = append(froms, from)
+		if len(froms) == 1 { // 200 KiB, then silence with the connection still open
+			pr, pw := io.Pipe()
+			go func() { pw.Write(d[:200<<10]) }()
+			return &freelane.Stream{Body: pr, Status: 200, Total: int64(len(d))}, nil
+		}
+		return &freelane.Stream{Body: io.NopCloser(bytes.NewReader(d[from:])), Status: 206, Total: int64(len(d)), Start: from}, nil
+	}
+	p := part(t)
+	done := make(chan error, 1)
+	go func() { _, err := Fetch(ctx, open, p, onlyFLAC, nil); done <- err }()
+	select {
+	case err := <-done:
+		if err != nil || sum(t, p) != sha256.Sum256(d) || len(froms) != 2 || froms[1] != 200<<10 {
+			t.Fatalf("err=%v froms=%v", err, froms)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("stalled body was waited on")
+	}
+}

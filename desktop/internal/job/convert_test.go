@@ -177,6 +177,26 @@ func TestALACFromFLACWhenNoAppleID(t *testing.T) {
 	}
 }
 
+// An Apple link streams its own song id first (v2 did), and the ISRC lookup's id when the link's own is not served.
+func TestAppleLinkOwnIDThenLookup(t *testing.T) {
+	ff := needFF(t)
+	body := gen(t, ff, sine, "-c:a", "alac", "-f", "ipod")
+	for _, c := range []struct{ served, want string }{{"999", "999"}, {"333", "333"}} {
+		cl, fk, lib, _ := libSetup(t)
+		fk.IDsBody = map[string]any{"apple": "333"}
+		fk.Stream("apple", c.served, body, "audio/mp4")
+		tr := tagged
+		tr.Source, tr.AppleID = "apple", "999"
+		r, err := DownloadTrack(ctx, cl, lib, tr, Config{Format: format.ALAC, FFmpeg: ff}, nil)
+		if err != nil || r.Source != "apple" {
+			t.Fatalf("served %s: %+v %v", c.served, r, err)
+		}
+		if c.want == "333" && (len(r.Reasons) != 1 || r.Reasons[0] != "apple:lossless: not available") {
+			t.Fatalf("link id not tried first: %v", r.Reasons)
+		}
+	}
+}
+
 func TestMP3DeezerCopied(t *testing.T) {
 	ff := needFF(t)
 	c, fk, lib, _ := libSetup(t)
