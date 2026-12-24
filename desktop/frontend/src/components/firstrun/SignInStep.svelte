@@ -3,6 +3,8 @@
   import { onDestroy } from 'svelte';
   import { startSignIn, pollSignIn, openSignInPage } from '../../lib/account';
   import { t } from '../../lib/i18n';
+  import { OpenExternal } from '../../lib/api';
+  import { COMPARE_URL } from '../../lib/links';
 
   let { onsignedin }: { onsignedin: () => void } = $props();
   let code = $state<{ deviceCode: string; userCode: string; verifyUrl: string } | null>(null);
@@ -46,10 +48,12 @@
     <div class="row"><button class="btn primary" onclick={begin}>{t('start.signin_button')}</button></div>
   {/if}
   {#if message}<p class="t-14 err" role="alert">{message}</p>{/if}
+  <p class="t-12 ink-3">{t('start.key_note')} <button class="linkish" onclick={() => void OpenExternal(COMPARE_URL).catch(() => {})}>{t('start.key_link')}</button></p>
 </div>
 
 <style>
   .stack { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
   .code { font-size: clamp(32px, 6cqi, 48px); letter-spacing: .12em; font-variant-numeric: tabular-nums; user-select: all; }
   .err { color: var(--negative); }
+  .linkish { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
 </style>

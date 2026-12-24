@@ -5,6 +5,8 @@
   "signin_title": "Sign in",
   "signin_text": "Free downloads need a free Antra account. You sign in on the website; this app never sees your password.",
   "signin_button": "Sign in",
+  "key_note": "Have a key from Patreon? It is for Antra GO, a separate app. This app needs no key.",
+  "key_link": "Antra or Antra GO?",
   "code_label": "Sign-in code",
   "code_hint": "Enter this code on the sign-in page.",
   "open_page": "Open the sign-in page",

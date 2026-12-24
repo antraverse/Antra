@@ -45,6 +45,10 @@ const (
 	resumes = 3
 )
 
+// stallAfter is how long a stream may send nothing before its connection is dropped and resumed (a var for tests).
+// Without it a source that stops mid-body holds the track forever: the transport only times out the headers.
+var stallAfter = 60 * time.Second
+
 // Fetch downloads into partPath, resuming from what is already there. It never renames; the
 // caller does after success. A body whose sniffed kind accept refuses deletes the part and returns a *WrongBodyError;
 // ErrShort leaves it for a later resume. Returns the final size.
@@ -159,12 +163,15 @@ func Fetch(ctx context.Context, open Opener, partPath string, accept func(media.
 		}
 		opened := size
 		total := st.Total // the whole file's size (Content-Range's, for a 206), -1 if unknown
+		body := st.Body
+		watch := time.AfterFunc(stallAfter, func() { body.Close() }) // the blocked Read then fails and we resume
 		for {
 			if err := ctx.Err(); err != nil { // a cancel during the last chunk must not save the file
 				st.Body.Close()
 				return 0, err
 			}
 			n, rerr := st.Body.Read(buf)
+			watch.Reset(stallAfter)
 			if n > 0 {
 				if _, werr := f.Write(buf[:n]); werr != nil {
 					st.Body.Close()
@@ -183,6 +190,7 @@ func Fetch(ctx context.Context, open Opener, partPath string, accept func(media.
 				}
 			}
 			if rerr != nil {
+				watch.Stop()
 				st.Body.Close() // freed before the next open, or the slot answers rate_limited
 				if rerr == io.EOF && (total < 0 || size == total) {
 					return finish()

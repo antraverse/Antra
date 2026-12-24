@@ -162,7 +162,7 @@ func TestAppleAlbumFollowsNext(t *testing.T) {
 			t.Fatalf("track %d is %q (order or duplicate)", i, tr.Title)
 		}
 	}
-	if r.Title != "After Hours" || r.Tracks[0].Album != "After Hours" || r.Tracks[0].AlbumArtist != "The Weeknd" || r.Tracks[0].ISRC != "USUG12000650" ||
+	if r.Title != "After Hours" || r.Tracks[0].Album != "After Hours" || r.Tracks[0].AlbumArtist != "The Weeknd" || r.Tracks[0].ISRC != "USUG12000650" || r.Tracks[0].AppleID != "1001" ||
 		r.Tracks[0].ArtURL == "" || strings.Contains(r.Tracks[0].ArtURL, "{") {
 		t.Fatalf("album fields: %+v", r.Tracks[0])
 	}

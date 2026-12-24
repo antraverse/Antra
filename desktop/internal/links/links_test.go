@@ -238,3 +238,14 @@ func TestSplitJunkPerLine(t *testing.T) {
 		t.Fatalf("junk=%q", junk)
 	}
 }
+
+func TestAudibleSaysNotSupported(t *testing.T) {
+	for _, in := range []string{"https://www.audible.com/pd/We-Are-Legion-We-Are-Bob-Audiobook/B01L082", "https://audible.co.uk/pd/x"} {
+		if _, err := Parse(in); err == nil || !strings.Contains(err.Error(), "Audible audiobooks are not supported") {
+			t.Errorf("%s: %v", in, err)
+		}
+	}
+	if _, err := Parse("https://notaudible.com/x"); err == nil || strings.Contains(err.Error(), "Audible") {
+		t.Errorf("lookalike host: %v", err)
+	}
+}

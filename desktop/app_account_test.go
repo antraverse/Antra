@@ -18,8 +18,8 @@ func TestTooManyDevicesMessage(t *testing.T) {
 }
 
 func TestActivateLimitMessages(t *testing.T) {
-	m := activateMessage(&freelane.LimitError{Kind: "account_too_new", RetryAfter: 20 * time.Hour})
-	if !strings.Contains(m, "one day after sign-up") || !strings.Contains(m, "try again in about 20 hours") {
+	m := activateMessage(&freelane.LimitError{Kind: "account_too_new", RetryAfter: 42 * time.Minute})
+	if !strings.Contains(m, "short wait") || !strings.Contains(m, "try again in about 42 minutes") {
 		t.Fatal(m)
 	}
 	m = activateMessage(&freelane.LimitError{Kind: "rate_limited", RetryAfter: 5 * time.Minute})
