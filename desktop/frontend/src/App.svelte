@@ -144,6 +144,7 @@
             {:else if $route.name === 'local'}<Local />
             {:else if $route.name === 'history'}<History />
             {:else if $route.name === 'tools'}<Tools />
+            {:else if $route.name === 'sources'}{#if $views.sources}{@const Sources = $views.sources}<Sources />{/if}
             {:else if $route.name === 'settings'}{#if $views.settings}{@const Settings = $views.settings}<Settings area={$route.id} onsignout={leave} />{/if}
             {/if}
           </div>

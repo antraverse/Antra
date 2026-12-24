@@ -8,6 +8,7 @@
   import Switch from '../../components/ui/Switch.svelte';
   import { CATALOG } from '../../lib/settingsCatalog';
   import { update, aboutLine, checkNow } from '../../lib/update';
+  import { go } from '../../lib/route';
 
   // Settings holds a snapshot of settings.json and saves it whole: after an import it must re-read the file,
   // or its next save writes the old values back over the imported ones.
@@ -58,6 +59,11 @@
 <div data-key="ffmpeg">
   <Row label={t('settings.ffmpeg')} help={t('settings.ffmpeg_help')}>
     <p class="t-14">{ffmpeg === null ? '' : ffmpeg ? t('settings.ffmpeg_yes') : t('settings.ffmpeg_no')}</p>
+  </Row>
+</div>
+<div data-key="compare">
+  <Row label={t('sources.compare.title')} help={t('sources.compare.about_help')}>
+    <button class="btn imp" onclick={() => go('sources', 'compare')}>{t('sources.compare.open')}</button>
   </Row>
 </div>
 <div data-key="import">

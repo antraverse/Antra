@@ -6,6 +6,7 @@ import type { Component } from 'svelte';
 const LOADERS = {
   settings: () => import('../views/Settings/Settings.svelte'),
   start: () => import('../views/Start/Start.svelte'),
+  sources: () => import('../views/Sources/Sources.svelte'),
 };
 export type ViewKey = keyof typeof LOADERS;
 
