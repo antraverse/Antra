@@ -155,5 +155,16 @@ var once sync.Once
 
 // Install tees the standard logger into Default and keeps stderr output.
 func Install() {
-	once.Do(func() { log.SetOutput(io.MultiWriter(os.Stderr, Default)) })
+	once.Do(func() { log.SetOutput(tee(Default, os.Stderr)) })
+}
+
+// tee writes to the ring first and to stderr best-effort: a Windows GUI exe started from Explorer has an invalid
+// stderr, and io.MultiWriter stops at the first failing writer, which left the Log window empty.
+func tee(ring, stderr io.Writer) io.Writer { return io.MultiWriter(ring, bestEffort{stderr}) }
+
+type bestEffort struct{ w io.Writer }
+
+func (b bestEffort) Write(p []byte) (int, error) {
+	b.w.Write(p) // a missing console must not stop logging
+	return len(p), nil
 }
