@@ -161,7 +161,7 @@ func (c *Client) send(ctx context.Context, method, pathQS string, body []byte, h
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		return nil, fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return nil, fmt.Errorf("%w: %w", ErrUnavailable, err) // the transport error stays visible: sign-in tells "cannot reach" apart
 	}
 	return resp, nil
 }

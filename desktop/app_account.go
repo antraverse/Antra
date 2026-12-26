@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -162,7 +163,7 @@ func (a *App) SignInPoll(code string) SignInResult {
 	case errors.Is(err, account.ErrExpired):
 		return SignInResult{Status: "expired", Error: "The sign-in code expired. Start again."}
 	case err != nil:
-		return SignInResult{Status: "error", Error: err.Error()}
+		return SignInResult{Status: "error", Error: siteMessage(err)}
 	}
 	s, err := a.acct()
 	if err != nil {
@@ -210,10 +211,26 @@ func activateMessage(err error) string {
 	if errors.Is(err, freelane.ErrClock) {
 		return err.Error()
 	}
+	var ne net.Error
+	if errors.Is(err, freelane.ErrUnavailable) && errors.As(err, &ne) {
+		return "Could not reach the Antra download service. Check your internet connection. If your network or country blocks it, a VPN may help."
+	}
 	if errors.Is(err, freelane.ErrUnavailable) {
 		return "The Antra download service is unavailable right now. Try again in a few minutes."
 	}
+	if errors.Is(err, freelane.ErrSignedOut) {
+		return "The Antra download service did not accept this sign-in. Start again. If it keeps happening, ask for help on the Antra Discord."
+	}
 	return "Sign-in failed: " + err.Error()
+}
+
+// siteMessage words a failed sign-in poll of the Antra website.
+func siteMessage(err error) string {
+	var ne net.Error
+	if errors.As(err, &ne) {
+		return "Could not reach the Antra website. Check your internet connection. If your network or country blocks it, a VPN may help."
+	}
+	return "The Antra website had a problem (" + err.Error() + "). Try again in a few minutes."
 }
 
 // SignOut deactivates this device, then forgets the session and website token locally.

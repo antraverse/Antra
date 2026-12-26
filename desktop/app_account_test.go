@@ -1,6 +1,13 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,6 +32,61 @@ func TestActivateLimitMessages(t *testing.T) {
 	m = activateMessage(&freelane.LimitError{Kind: "rate_limited", RetryAfter: 5 * time.Minute})
 	if !strings.Contains(m, "Too many sign-ins from this network") || !strings.Contains(m, "try again in a few minutes") {
 		t.Fatal(m)
+	}
+}
+
+// Discord: a new user could not connect the app after signing up, and a new macOS account could not sign in for
+// about an hour. Every way the last sign-in steps fail says why in plain words, never a bare Go error.
+func TestSignInFailuresSayWhy(t *testing.T) {
+	oldG, oldP := gatewayURL, profile
+	t.Cleanup(func() { gatewayURL, profile = oldG, oldP })
+	tmp := t.TempDir()
+	t.Setenv("APPDATA", tmp)
+	t.Setenv("XDG_CONFIG_HOME", tmp)
+	t.Setenv("HOME", tmp)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed := ln.Addr().String()
+	ln.Close() // nothing listens here: the network refuses, as a blocked gateway does
+	_, dialErr := net.Dial("tcp", closed)
+	reply := func(code int, retry, body string) string {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			if retry != "" {
+				w.Header().Set("Retry-After", retry)
+			}
+			w.WriteHeader(code)
+			io.WriteString(w, body)
+		}))
+		t.Cleanup(s.Close)
+		return s.URL
+	}
+	for i, c := range []struct {
+		gateway string
+		poll    error
+		want    []string
+	}{
+		{"http://" + closed, nil, []string{"Could not reach the Antra download service", "VPN"}},
+		{reply(401, "", `{"error":"unauthorized"}`), nil, []string{"did not accept this sign-in", "Start again"}},
+		{reply(503, "", `{"error":"unavailable"}`), nil, []string{"unavailable right now"}},
+		{reply(429, "1800", `{"error":"account_too_new"}`), nil, []string{"short wait", "about 30 minutes"}},
+		{reply(429, "7200", `{"error":"rate_limited"}`), nil, []string{"Too many sign-ins from this network", "about 2 hours"}},
+		{"http://" + closed, fmt.Errorf("Post \"https://antra.example/api/device/token\": %w", dialErr), []string{"Could not reach the Antra website", "VPN"}},
+		{"http://" + closed, errors.New("server returned 502"), []string{"The Antra website had a problem", "Try again in a few minutes"}},
+	} {
+		gatewayURL, profile = c.gateway, fmt.Sprintf("signin%d", i)
+		a := NewApp()
+		a.pollLogin = func(context.Context, string) (string, error) { return "at_x", c.poll }
+		r := a.SignInPoll("code")
+		for _, w := range c.want {
+			if r.Status != "error" || !strings.Contains(r.Error, w) {
+				t.Errorf("case %d: %+v, want %q", i, r, w)
+			}
+		}
+		if strings.Contains(r.Error, "free lane") || strings.Contains(r.Error, "dial tcp") || strings.Contains(r.Error, "127.0.0.1") {
+			t.Errorf("case %d: raw error shown: %s", i, r.Error)
+		}
 	}
 }
 
