@@ -1,12 +1,15 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/anandprtp/Antra/desktop/internal/ffmpeg"
 )
 
 func TestMediaHandlerServesOnlyKnownWav(t *testing.T) {
@@ -43,5 +46,20 @@ func TestPlayableWithoutFFmpegIsEmpty(t *testing.T) {
 	t.Cleanup(func() { playableFind = old })
 	if u := (&App{}).Playable("https://example.invalid/p.mp3"); u != "" {
 		t.Fatalf("%q", u)
+	}
+}
+
+// F4: the bundled FFmpeg lacked pcm_s16le, so every Playable conversion failed with "Encoder not found".
+func TestPlayableCodecInBundledFFmpeg(t *testing.T) {
+	ff, err := ffmpeg.Find()
+	if err != nil {
+		t.Skip("ffmpeg not found: " + err.Error())
+	}
+	c, err := ffmpeg.Capabilities(context.Background(), ff)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.Can(playableCodec, "wav") {
+		t.Fatalf("%s cannot encode %s into wav", ff, playableCodec)
 	}
 }
