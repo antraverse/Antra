@@ -25,6 +25,7 @@ func TestLadders(t *testing.T) {
 			gw("tidal", "lossless"),
 			gw("amazon", "lossless"),
 			gw("qobuz", "lossless"),
+			{Kind: Gateway, Service: "apple", Quality: "lossless", NeedsApple: true}, // ALAC converted to FLAC without loss
 			{Kind: Direct, Service: "netease"},
 		}},
 		{FLAC16, flac16},
@@ -55,9 +56,9 @@ func TestLadders(t *testing.T) {
 }
 
 func TestFLAC24Ladder(t *testing.T) {
-	hires := []Step{gw("tidal", "hires"), gw("qobuz", "hires"), gw("amazon", "hires")}
+	hires := []Step{gw("tidal", "hires"), gw("qobuz", "hires"), gw("amazon", "hires"), {Kind: Gateway, Service: "apple", Quality: "lossless", NeedsApple: true}}
 	if got := Ladder(FLAC24, Options{Allow16: false}); !reflect.DeepEqual(got, hires) {
-		t.Errorf("flac24 without Allow16 = %+v, want the three hires steps", got)
+		t.Errorf("flac24 without Allow16 = %+v, want the three hires steps and Apple", got)
 	}
 	want := append(append([]Step{}, hires...), Ladder(FLAC16, Options{})...)
 	if got := Ladder(FLAC24, Options{Allow16: true}); !reflect.DeepEqual(got, want) {

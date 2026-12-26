@@ -89,6 +89,9 @@ func direct(name string) Step {
 	return Step{Kind: Direct, Service: name}
 }
 
+// appleLossless is Apple's ALAC; a FLAC target converts it without loss.
+var appleLossless = Step{Kind: Gateway, Service: "apple", Quality: "lossless", NeedsApple: true}
+
 // flac16Steps is the 16-bit ladder shared by several formats.
 var flac16Steps = []Step{
 	gw("deezer", "lossless"),
@@ -117,8 +120,9 @@ func ladder(f Format, o Options) []Step {
 	switch f {
 	case FLAC16:
 		return append([]Step(nil), flac16Steps...)
-	case FLAC24:
-		steps := []Step{gw("tidal", "hires"), gw("qobuz", "hires"), gw("amazon", "hires")} // v2 order: Qobuz often has the higher master (24/88.2-192 vs Amazon 24/48)
+	case FLAC24: // v2 order: Qobuz often has the higher master (24/88.2-192 vs Amazon 24/48). Apple's ALAC becomes FLAC
+		// without loss; a 16-bit Apple body is refused unless the 16-bit fallback is on (job.only16)
+		steps := []Step{gw("tidal", "hires"), gw("qobuz", "hires"), gw("amazon", "hires"), appleLossless}
 		if o.Allow16 {
 			steps = append(steps, flac16Steps...)
 		}
@@ -160,6 +164,7 @@ func ladder(f Format, o Options) []Step {
 		gw("tidal", "lossless"),
 		gw("amazon", "lossless"),
 		gw("qobuz", "lossless"),
+		appleLossless, // last gateway step: tracks only Apple serves (ALAC converted to FLAC without loss)
 		direct("netease"),
 	}
 }
