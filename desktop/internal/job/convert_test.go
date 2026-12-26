@@ -177,6 +177,51 @@ func TestALACFromFLACWhenNoAppleID(t *testing.T) {
 	}
 }
 
+// pcmMD5 is the MD5 of the decoded samples as 32-bit PCM, so two containers can be compared sample for sample.
+func pcmMD5(t *testing.T, ff, p string) string {
+	t.Helper()
+	b, err := exec.Command(ff, "-hide_banner", "-loglevel", "error", "-i", p, "-map", "0:a", "-c:a", "pcm_s32le", "-f", "md5", "-").CombinedOutput()
+	if err != nil {
+		t.Skipf("this ffmpeg cannot hash PCM: %v %s", err, b)
+	}
+	return strings.TrimSpace(string(b))
+}
+
+// A FLAC job takes a track only Apple has: Apple's ALAC becomes FLAC sample for sample, 24-bit kept (Discord,
+// Oasis album 1814695799: Deezer ids that do not serve, Tidal down). FLAC 24-bit without the 16-bit fallback
+// keeps a 24-bit Apple body and refuses a 16-bit one.
+func TestFLACFromAppleALACBitExact(t *testing.T) {
+	ff := needFF(t)
+	alac24 := gen(t, ff, sine, "-ar", "96000", "-c:a", "alac", "-sample_fmt", "s32p", "-f", "ipod")
+	alac16 := gen(t, ff, sine, "-c:a", "alac", "-sample_fmt", "s16p", "-f", "ipod")
+	src := filepath.Join(t.TempDir(), "src.m4a")
+	if err := os.WriteFile(src, alac24, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []format.Format{format.FLAC, format.FLAC24} {
+		c, fk, lib, _ := libSetup(t) // the track's Deezer id 111 is not served
+		fk.IDsBody = map[string]any{"apple": "333"}
+		fk.Stream("apple", "333", alac24, "audio/mp4")
+		r, err := DownloadTrack(ctx, c, lib, tagged, Config{Format: f, FFmpeg: ff}, nil)
+		if err != nil || r.Source != "apple" || r.Format != "FLAC 24-bit/96kHz" || !strings.HasSuffix(r.Path, ".flac") {
+			t.Fatalf("%s: %+v %v", f, r, err)
+		}
+		if i := probe(t, ff, r.Path); i.Codec != "flac" || i.Bits != 24 || fk.LastIDs["with"] != "apple" {
+			t.Fatalf("%s: %+v, ids with %q", f, i, fk.LastIDs["with"])
+		}
+		if got, want := pcmMD5(t, ff, r.Path), pcmMD5(t, ff, src); got != want {
+			t.Fatalf("%s: samples changed: %s vs %s", f, got, want)
+		}
+	}
+	c, fk, lib, _ := libSetup(t)
+	fk.IDsBody = map[string]any{"apple": "333"}
+	fk.Stream("apple", "333", alac16, "audio/mp4")
+	r, err := DownloadTrack(ctx, c, lib, tagged, Config{Format: format.FLAC24, FFmpeg: ff}, nil)
+	if !errors.Is(err, ErrNoSource) || !strings.Contains(strings.Join(r.Reasons, "; "), "apple:lossless: only 16-bit, refused") {
+		t.Fatalf("16-bit Apple body in FLAC 24-bit: %+v %v", r, err)
+	}
+}
+
 // An Apple link streams its own song id first (v2 did), and the ISRC lookup's id when the link's own is not served.
 func TestAppleLinkOwnIDThenLookup(t *testing.T) {
 	ff := needFF(t)
@@ -491,9 +536,9 @@ func TestLinkFirst(t *testing.T) {
 		tr   meta.Track
 		want string
 	}{
-		{meta.Track{Source: "qobuz", QobuzID: "1"}, "qobuz:hires tidal:hires amazon:hires qobuz:lossless deezer:lossless tidal:lossless amazon:lossless netease:"},
-		{meta.Track{Source: "amazon", AmazonASIN: "B000000001"}, "amazon:hires tidal:hires qobuz:hires amazon:lossless deezer:lossless tidal:lossless qobuz:lossless netease:"},
-		{meta.Track{Source: "tidal", TidalID: "1"}, "tidal:hires qobuz:hires amazon:hires tidal:lossless deezer:lossless amazon:lossless qobuz:lossless netease:"},
+		{meta.Track{Source: "qobuz", QobuzID: "1"}, "qobuz:hires tidal:hires amazon:hires qobuz:lossless apple:lossless deezer:lossless tidal:lossless amazon:lossless netease:"},
+		{meta.Track{Source: "amazon", AmazonASIN: "B000000001"}, "amazon:hires tidal:hires qobuz:hires amazon:lossless apple:lossless deezer:lossless tidal:lossless qobuz:lossless netease:"},
+		{meta.Track{Source: "tidal", TidalID: "1"}, "tidal:hires qobuz:hires amazon:hires tidal:lossless apple:lossless deezer:lossless amazon:lossless qobuz:lossless netease:"},
 		{meta.Track{Source: "qobuz"}, lab(steps)},
 		{meta.Track{Source: "spotify"}, lab(steps)},
 	} {
@@ -514,7 +559,7 @@ func TestBestMaster(t *testing.T) {
 		return strings.Join(o, " ")
 	}
 	m := func(b, r int) freelane.Master { return freelane.Master{Bits: b, Rate: r} }
-	tail := " deezer:lossless tidal:lossless amazon:lossless qobuz:lossless netease:"
+	tail := " apple:lossless deezer:lossless tidal:lossless amazon:lossless qobuz:lossless netease:"
 	for _, c := range []struct {
 		q    map[string]freelane.Master
 		want string
