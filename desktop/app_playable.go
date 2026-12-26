@@ -22,9 +22,12 @@ import (
 
 // Playable audio (V301-LINUX-AUDIO): on Linux the webview (WebKitGTK) decodes <audio> through the host's GStreamer,
 // and a system without its MP3/AAC/FLAC plugins plays nothing. When the webview reports a media error the frontend
-// asks for the same audio as plain 16-bit WAV, decoded by our own FFmpeg; WAV needs only GStreamer's base wavparse.
+// asks for the same audio as plain WAV, decoded by our own FFmpeg; WAV needs only GStreamer's base wavparse.
 
-const playableMax = 20 << 20 // a preview is under 2 MB; anything larger is not a preview
+const (
+	playableMax   = 20 << 20    // a preview is under 2 MB; anything larger is not a preview
+	playableCodec = "pcm_f32le" // the trimmed bundled FFmpeg has no pcm_s16le encoder; f32le is in every build
+)
 
 var (
 	playableMu   sync.Mutex
@@ -69,7 +72,7 @@ func (a *App) Playable(src string) string {
 		return ""
 	}
 	out := filepath.Join(dir, tok+".wav")
-	if err := ffmpeg.Run(ctx, ff, ffmpeg.Job{In: in, Out: out, Codec: "pcm_s16le", Muxer: "wav"}); err != nil {
+	if err := ffmpeg.Run(ctx, ff, ffmpeg.Job{In: in, Out: out, Codec: playableCodec, Muxer: "wav"}); err != nil {
 		log.Printf("playable: %v", err)
 		return ""
 	}
@@ -79,7 +82,7 @@ func (a *App) Playable(src string) string {
 		playableLRU = append(playableLRU, tok)
 	}
 	playableKeep[tok] = out
-	for len(playableLRU) > 4 { // a full track is ~50 MB of WAV: keep only the last few
+	for len(playableLRU) > 4 { // a full track is ~100 MB of float WAV: keep only the last few
 		os.Remove(playableKeep[playableLRU[0]])
 		delete(playableKeep, playableLRU[0])
 		playableLRU = playableLRU[1:]
