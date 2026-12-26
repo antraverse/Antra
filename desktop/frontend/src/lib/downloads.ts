@@ -86,7 +86,7 @@ export function sourcesLine(src: Record<string, number> | null | undefined): str
 }
 // Go's per-source answers ("amazon:lossless: not available") as copy keys; the raw text itself is never shown.
 const WHY_RULES: [RegExp, string][] = [
-  [/^not available$/, 'not_available'], [/^format not offered$/, 'format'], [/^no ISRC$/, 'no_isrc'], [/^no match$/, 'no_match'],
+  [/^not available$/, 'not_available'], [/^no store copy found$/, 'soundcloud_only'], [/^format not offered$/, 'format'], [/^no ISRC$/, 'no_isrc'], [/^no match$/, 'no_match'],
   [/FFmpeg/, 'needs_ffmpeg'], [/daily limit/, 'daily_limit'], [/temporarily unavailable|timed out|rate limited/, 'busy'],
   [/wrong song/, 'wrong_song'], [/preview or cut-off/, 'preview'], [/only 16-bit|bit depth/, 'quality'],
   [/refused|unreadable|not audio/, 'bad_file'],

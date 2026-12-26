@@ -55,6 +55,7 @@ const S = (jobs, extra = {}) => ({ paused: false, reason: '', reset_at: null, jo
   ok('raw kind -> generic', D.failCopy(RAW) === D.failCopy('') && D.failCopy(undefined) === D.failCopy('') && D.failCopy('other') === D.failCopy(''));
   ok('inherited names are not kinds', D.failCopy('toString') === D.failCopy('') && D.failCopy('__proto__') === D.failCopy(''));
   ok('a failed row never shows err', !D.rowSub(R('a', 'failed', { kind: 'no_source', err: RAW })).includes('10.0.0.1'));
+  ok('SoundCloud-only upload says so first', /^SoundCloud: no store copy was found\. It may be a SoundCloud-only upload, not sold on any lossless store/.test(D.rowSub(R('a', 'failed', { kind: 'no_source', tried: ['soundcloud: no store copy found', 'qobuz:lossless: no ISRC'] }))));
   ok('a failed row shows its kind', D.rowSub(R('a', 'failed', { kind: 'no_ffmpeg' })) === D.failCopy('no_ffmpeg'));
 
   // row labels and sub line
