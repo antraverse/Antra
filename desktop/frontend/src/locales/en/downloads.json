@@ -121,6 +121,7 @@
   },
   "why": {
     "not_available": "{source}: not available for this track",
+    "soundcloud_only": "{source}: no store copy was found. It may be a SoundCloud-only upload, not sold on any lossless store, so Antra cannot get it in lossless",
     "format": "{source}: does not offer the format you chose",
     "no_isrc": "{source}: cannot be matched (the track has no ISRC)",
     "no_match": "{source}: no matching track",

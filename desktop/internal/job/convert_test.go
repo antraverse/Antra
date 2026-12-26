@@ -322,6 +322,36 @@ func TestNoISRCNoIDsDirectTried(t *testing.T) {
 	_ = lib
 }
 
+// A SoundCloud upload without an ISRC (only on SoundCloud, Discord: "soundcloud rips aren't working") fails saying so
+// first, not only "cannot be matched" from every source. A SoundCloud track with an ISRC is a store's song: it is
+// saved from that store, and when it fails the reasons are the stores' own.
+func TestSoundCloudOnlyUploadSaysSo(t *testing.T) {
+	c, _, _, _ := libSetup(t)
+	tr := tagged
+	tr.ISRC, tr.DeezerID, tr.Source = "", "", "soundcloud"
+	r, err := DownloadTrack(ctx, c, &placer{dir: t.TempDir()}, tr, Config{Format: format.FLAC16}, nil)
+	var ns *NoSourceError
+	if !errors.As(err, &ns) || r.Reasons[0] != SoundCloudNote || ns.Reasons[0] != SoundCloudNote || len(r.Reasons) < 2 {
+		t.Fatalf("%+v %v", r, err)
+	}
+	tr.Source = "spotify" // the note is SoundCloud's only
+	if r, _ := DownloadTrack(ctx, c, &placer{dir: t.TempDir()}, tr, Config{Format: format.FLAC16}, nil); strings.Contains(strings.Join(r.Reasons, ";"), "soundcloud") {
+		t.Fatalf("%v", r.Reasons)
+	}
+	tr = tagged
+	tr.DeezerID, tr.Source = "", "soundcloud" // has an ISRC, no store serves it here
+	if r, _ := DownloadTrack(ctx, c, &placer{dir: t.TempDir()}, tr, Config{Format: format.FLAC16}, nil); strings.Contains(strings.Join(r.Reasons, ";"), "soundcloud") {
+		t.Fatalf("ISRC track blamed on SoundCloud: %v", r.Reasons)
+	}
+	c, fk, _, _ := libSetup(t)
+	fk.Stream("deezer", "111", flacWith(4096, 16, 44100), "audio/flac")
+	tr = tagged
+	tr.Source = "soundcloud"
+	if r, err := DownloadTrack(ctx, c, &placer{dir: t.TempDir()}, tr, Config{Format: format.FLAC16}, nil); err != nil || r.Source != "deezer" {
+		t.Fatalf("store copy of a SoundCloud track: %+v %v", r, err)
+	}
+}
+
 // An Amazon link's track has its ASIN but no ISRC: the Amazon step streams that ASIN (v2 amazon_asin) instead of failing
 // "no ISRC" everywhere, and no id lookup is spent.
 func TestAmazonLinkASINWithoutISRC(t *testing.T) {

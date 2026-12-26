@@ -101,6 +101,11 @@ type Config struct {
 
 const allOffNote = "every source for this format is turned off in Settings"
 
+// SoundCloudNote leads the reasons of a failed SoundCloud track that has no ISRC even after the Deezer/Spotify guess:
+// Antra saves a SoundCloud link's songs from the stores that sell them (found by ISRC), and no store copy was found. Most
+// such tracks are SoundCloud-only uploads, but a failed guess is not proof, so the copy says "may be".
+const SoundCloudNote = "soundcloud: no store copy found"
+
 // formatNote is the reason for a chosen source that has no step for the format.
 const formatNote = "format not offered"
 
@@ -628,6 +633,9 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 	}
 	if daily != nil {
 		return Result{Reasons: reasons, Debug: debug}, daily
+	}
+	if t.Source == "soundcloud" && !validISRC { // said first: the per-source "no ISRC" lines only follow from it
+		reasons = append([]string{SoundCloudNote}, reasons...)
 	}
 	return Result{Reasons: reasons, Debug: debug}, &NoSourceError{Reasons: reasons, Transient: passing}
 }
