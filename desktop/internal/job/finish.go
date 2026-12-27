@@ -232,6 +232,9 @@ func embeds(path string) bool {
 	return false
 }
 
+// isOpus: Opus keeps lyrics in a .lrc file (C5-R6) but takes an embedded cover (issue 112).
+func isOpus(path string) bool { return strings.EqualFold(filepath.Ext(path), ".opus") }
+
 func existsFile(p string) bool { _, err := os.Stat(fsutil.Long(p)); return err == nil }
 
 func stem(p string) string { return strings.TrimSuffix(p, filepath.Ext(p)) }
@@ -266,14 +269,14 @@ func finish(ctx context.Context, cfg Config, t meta.Track, path, source, label s
 		lyr = lyricsFor(ctx, cfg.Lyrics, t)
 		lyr.Synced = lyrics.TrimToDuration(lyr.Synced, t.DurationMs)
 	}
-	if embeds(path) {
-		if raw != nil && !f.Tags.Disabled["cover"] {
-			if c, err := tag.ProcessCover(raw, f.EmbedSize, f.EmbedPNG, f.JPEGQuality); err == nil {
-				tf.Cover = &c
-			} else {
-				notes = append(notes, "Cover could not be embedded")
-			}
+	if raw != nil && !f.Tags.Disabled["cover"] && (embeds(path) || isOpus(path)) { // issue 112: Opus too
+		if c, err := tag.ProcessCover(raw, f.EmbedSize, f.EmbedPNG, f.JPEGQuality); err == nil {
+			tf.Cover = &c
+		} else {
+			notes = append(notes, "Cover could not be embedded")
 		}
+	}
+	if embeds(path) {
 		tf.Lyrics, tf.SyncedLyrics = lyr.Plain, lyr.Synced
 	}
 	if err := writeTags(path, tf, f.Tags); err != nil && !errors.Is(err, tag.ErrUnsupported) {

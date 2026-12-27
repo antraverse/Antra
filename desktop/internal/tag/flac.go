@@ -132,62 +132,66 @@ func editFLAC(path string, edit func(m *flacMeta, pic *[]byte) error) error {
 }
 
 func writeFLAC(path string, f Fields, o Options) error {
-	return editFLAC(path, func(m *flacMeta, pic *[]byte) error {
-		if f.Title != "" && o.want("title") {
-			m.set("TITLE", f.Title)
+	return editFLAC(path, func(m *flacMeta, pic *[]byte) error { return fillVorbis(m, pic, f, o) })
+}
+
+// fillVorbis sets f on a Vorbis comment block and, when a cover is given, *pic to its
+// METADATA_BLOCK_PICTURE bytes. Shared by FLAC and Ogg Opus.
+func fillVorbis(m *flacMeta, pic *[]byte, f Fields, o Options) error {
+	if f.Title != "" && o.want("title") {
+		m.set("TITLE", f.Title)
+	}
+	if a := artistValues(f.Artists, f.Separator); len(a) > 0 && o.want("artist") {
+		m.set("ARTIST", a...)
+	}
+	if a := joined(f.AlbumArtists, f.Separator); a != "" && o.want("album_artist") {
+		m.set("ALBUMARTIST", a)
+	}
+	if f.Album != "" && o.want("album") {
+		m.set("ALBUM", f.Album)
+	}
+	if d := dateText(f, o.DateFormat, false); d != "" && o.want("date") {
+		m.set("DATE", d)
+	}
+	if y := yearText(f); y != "" && o.want("year") {
+		m.set("YEAR", y)
+	}
+	if f.Track > 0 && o.want("track_number") {
+		m.set("TRACKNUMBER", trackText(f, o))
+	}
+	if f.Disc > 0 && o.want("disc_number") {
+		m.set("DISCNUMBER", strconv.Itoa(f.Disc))
+	}
+	setList := func(key, id string, v []string) {
+		if v = nonEmpty(v); len(v) > 0 && o.want(id) {
+			m.set(key, v...)
 		}
-		if a := artistValues(f.Artists, f.Separator); len(a) > 0 && o.want("artist") {
-			m.set("ARTIST", a...)
+	}
+	setOne := func(key, id, v string) {
+		if v != "" && o.want(id) {
+			m.set(key, v)
 		}
-		if a := joined(f.AlbumArtists, f.Separator); a != "" && o.want("album_artist") {
-			m.set("ALBUMARTIST", a)
+	}
+	setList("GENRE", "genre", f.Genres)
+	setOne("ISRC", "isrc", f.ISRC)
+	setOne("BARCODE", "barcode", f.UPC)
+	setOne("ISWC", "iswc", f.ISWC)
+	setList("AUDIO_TRAITS", "audio_traits", f.AudioTraits)
+	setOne("SPOTIFY_ID", "spotify_id", f.SpotifyID)
+	setOne("COMPOSER", "composer", f.Composer)
+	setOne("ORGANIZATION", "label", f.Label)
+	plain, synced := lyricTexts(f, o)
+	setOne("SYNCEDLYRICS", "synced_lyrics", synced)
+	setOne("LYRICS", "lyrics", plain)
+	for _, k := range sortedKeys(f.Provenance) {
+		if v := f.Provenance[k]; v != "" {
+			m.set(k, v)
 		}
-		if f.Album != "" && o.want("album") {
-			m.set("ALBUM", f.Album)
-		}
-		if d := dateText(f, o.DateFormat, false); d != "" && o.want("date") {
-			m.set("DATE", d)
-		}
-		if y := yearText(f); y != "" && o.want("year") {
-			m.set("YEAR", y)
-		}
-		if f.Track > 0 && o.want("track_number") {
-			m.set("TRACKNUMBER", trackText(f, o))
-		}
-		if f.Disc > 0 && o.want("disc_number") {
-			m.set("DISCNUMBER", strconv.Itoa(f.Disc))
-		}
-		setList := func(key, id string, v []string) {
-			if v = nonEmpty(v); len(v) > 0 && o.want(id) {
-				m.set(key, v...)
-			}
-		}
-		setOne := func(key, id, v string) {
-			if v != "" && o.want(id) {
-				m.set(key, v)
-			}
-		}
-		setList("GENRE", "genre", f.Genres)
-		setOne("ISRC", "isrc", f.ISRC)
-		setOne("BARCODE", "barcode", f.UPC)
-		setOne("ISWC", "iswc", f.ISWC)
-		setList("AUDIO_TRAITS", "audio_traits", f.AudioTraits)
-		setOne("SPOTIFY_ID", "spotify_id", f.SpotifyID)
-		setOne("COMPOSER", "composer", f.Composer)
-		setOne("ORGANIZATION", "label", f.Label)
-		plain, synced := lyricTexts(f, o)
-		setOne("SYNCEDLYRICS", "synced_lyrics", synced)
-		setOne("LYRICS", "lyrics", plain)
-		for _, k := range sortedKeys(f.Provenance) {
-			if v := f.Provenance[k]; v != "" {
-				m.set(k, v)
-			}
-		}
-		if f.Cover != nil && len(f.Cover.Data) > 0 && o.want("cover") {
-			*pic = flacPicture(*f.Cover)
-		}
-		return nil
-	})
+	}
+	if f.Cover != nil && len(f.Cover.Data) > 0 && o.want("cover") {
+		*pic = flacPicture(*f.Cover)
+	}
+	return nil
 }
 
 // flacPicture builds a front-cover METADATA_BLOCK_PICTURE.
@@ -245,6 +249,20 @@ func readFLAC(path string) (Fields, error) {
 	if err != nil {
 		return Fields{}, err
 	}
+	f := vorbisFields(m)
+	for _, b := range m.file.Meta {
+		if b.Type == flac.Picture {
+			if c, typ, ok := parseFLACPicture(b.Data); ok && (f.Cover == nil || typ == 3) {
+				cc := c
+				f.Cover = &cc
+			}
+		}
+	}
+	return f, nil
+}
+
+// vorbisFields maps Vorbis comments back to Fields (no cover). Shared by FLAC and Ogg Opus.
+func vorbisFields(m *flacMeta) Fields {
 	g := func(k string) string { return first(m.get(k)) }
 	f := Fields{
 		Title: g("TITLE"), Artists: m.get("ARTIST"), Album: g("ALBUM"), Date: g("DATE"), Year: g("YEAR"),
@@ -258,15 +276,7 @@ func readFLAC(path string) (Fields, error) {
 	f.Track, f.TrackTotal = parseNum(g("TRACKNUMBER"))
 	f.Disc, _ = parseNum(g("DISCNUMBER"))
 	f.Provenance = provenanceFrom(func(k string) string { return g(k) })
-	for _, b := range m.file.Meta {
-		if b.Type == flac.Picture {
-			if c, typ, ok := parseFLACPicture(b.Data); ok && (f.Cover == nil || typ == 3) {
-				cc := c
-				f.Cover = &cc
-			}
-		}
-	}
-	return f, nil
+	return f
 }
 
 var provenanceKeys = []string{"ANTRA_VERSION", "ANTRA_DOWNLOADED", "ANTRA_SOURCE"}
