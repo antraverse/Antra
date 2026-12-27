@@ -57,7 +57,7 @@ export function useOf(prefs: Prefs, id: string): Use | null {
 /** The Settings row that changes it (Settings' area#key target). */
 export const settingFor = (prefs: Prefs): string => (prefs?.source_mode === 'custom' ? 'sources#source_order' : 'sources#disabled_sources');
 
-export type Live = 'loading' | 'ok' | 'slow' | 'down' | 'unknown' | 'error' | 'unchecked';
+export type Live = 'loading' | 'ok' | 'slow' | 'down' | 'restocking' | 'unknown' | 'error' | 'unchecked';
 
 export interface Health { updated?: string; services?: Record<string, { status: string; uptime24h?: number }>; err?: string }
 export interface Probe { label: string; stage: string }
@@ -66,6 +66,7 @@ export interface Probe { label: string; stage: string }
 export function levelOf(status: string | undefined): Live {
   const s = (status ?? '').toLowerCase();
   if (s === 'operational' || s === 'up' || s === 'ok') return 'ok';
+  if (s === 'restocking') return 'restocking'; // free pool empty: Antra-GO got the last accounts
   if (/degraded|partial|slow/.test(s)) return 'slow';
   if (/down|outage|offline/.test(s)) return 'down';
   return 'unknown';

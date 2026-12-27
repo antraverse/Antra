@@ -12,6 +12,8 @@ func TestFetchHealth(t *testing.T) {
 		switch r.URL.Path {
 		case "/ok":
 			w.Write([]byte(`{"updated_at":"2026-12-24T17:46:53Z","services":{"tidal":{"status":"down"},"qobuz":{"status":"operational"}},"uptime":{"qobuz":{"24h":99.86}}}`))
+		case "/lanes":
+			w.Write([]byte(`{"services":{"tidal":{"status":"operational"},"qobuz":{"status":"operational"}},"lanes":{"free":{"services":{"tidal":{"status":"restocking"}}},"go":{"services":{"tidal":{"status":"operational"}}}}}`))
 		case "/empty":
 			w.Write([]byte(`{"services":{}}`))
 		default:
@@ -30,6 +32,11 @@ func TestFetchHealth(t *testing.T) {
 	}
 	if _, ok := h.Services["amazon"]; ok {
 		t.Error("a source the page does not list must stay absent (unknown), not be filled in")
+	}
+	// this is the free app: its row comes from the free lane when the page has lanes
+	h = fetchHealth(ctx, srv.Client(), srv.URL+"/lanes")
+	if h.Services["tidal"].Status != "restocking" || h.Services["qobuz"].Status != "operational" {
+		t.Fatalf("lanes page read wrong: %+v", h)
 	}
 	for _, p := range []string{"/empty", "/fail"} {
 		if h := fetchHealth(ctx, srv.Client(), srv.URL+p); h.Err == "" || len(h.Services) != 0 {
