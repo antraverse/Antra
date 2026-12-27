@@ -85,6 +85,7 @@
   {:else}
     <span class="state"><span class="dot {st}" aria-hidden="true"></span>{t(`sources.live.${st}`)}</span>
     {#if st === 'down'}<span class="sub t-12 ink-3">{t('sources.live_down_hint')}</span>
+    {:else if st === 'restocking'}<span class="sub t-12 ink-3">{t('sources.live_restocking_hint')}</span>
     {:else if s.kind === 'gateway' && uptimeText(health?.services?.[s.id]?.uptime24h)}
       <span class="sub t-12 ink-3 num">{t('sources.uptime', { pct: uptimeText(health?.services?.[s.id]?.uptime24h) })}</span>
     {/if}
@@ -221,7 +222,7 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-3); }
   .dot.ok { background: var(--positive); }
   .dot.slow { background: var(--caution); }
-  .dot.down { background: var(--negative); }
+  .dot:is(.down, .restocking) { background: var(--negative); }
   .dot:is(.unknown, .error, .unchecked) { background: transparent; border: 1.5px solid var(--ink-3); }
   .bar { display: block; width: 72px; height: 20px; border-radius: 6px; background: var(--raised); }
 

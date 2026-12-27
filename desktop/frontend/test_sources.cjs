@@ -47,6 +47,9 @@ ok('gateway: an error is not a state guess', S.liveOf(tidal, { err: 'x', service
 ok('gateway: down stays down', S.liveOf(tidal, { services: { tidal: { status: 'down' } } }) === 'down');
 ok('gateway: not on the page = unknown', S.liveOf(tidal, { services: {} }) === 'unknown');
 ok('status words map', S.levelOf('operational') === 'ok' && S.levelOf('degraded') === 'slow' && S.levelOf('partial_outage') === 'slow' && S.levelOf('major_outage') === 'down');
+ok('restocking is its own state, never green', S.levelOf('restocking') === 'restocking'
+  && S.liveOf(tidal, { services: { tidal: { status: 'restocking' } } }) === 'restocking'
+  && S.working(['restocking', 'ok']).ok === 1);
 ok('a new status word is unknown, never green', S.levelOf('maintenance') === 'unknown' && S.levelOf(undefined) === 'unknown' && S.levelOf('') === 'unknown');
 ok('direct: not checked until asked', S.liveOf(yt, undefined, undefined) === 'unchecked');
 ok('direct: checking', S.liveOf(yt, undefined, null) === 'loading');
@@ -58,7 +61,7 @@ for (const st of ['loading', 'ok', 'slow', 'down', 'unknown', 'error', 'unchecke
 
 // Antra or Antra-GO
 ok('every compare row has label, free and go copy', S.COMPARE_ROWS.every((r) => ['label', 'free', 'go'].every((k) => typeof strings.compare[r]?.[k] === 'string' && strings.compare[r][k].length)));
-ok('pools say rolling out, the status tabs say coming', /rolling out/.test(strings.compare.pools.go) && /coming/.test(strings.compare.status.free) && /coming/.test(strings.compare.status.go));
+ok('pools and status tabs are live, not "coming"', /served first/.test(strings.compare.pools.go) && !/coming|rolling out/.test(JSON.stringify(strings.compare)));
 ok('no uptime promise for Antra-GO', /not guaranteed/.test(strings.compare.busy.go) && !/guarantee/i.test(JSON.stringify(strings).replace('not guaranteed', '')));
 ok('no Tidal promise anywhere in the copy', !/tidal/i.test(JSON.stringify(strings)));
 

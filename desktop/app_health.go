@@ -10,7 +10,8 @@ import (
 )
 
 // statusURL is the public status page's data: one up/down row per gateway source, polled by the server every minute.
-// It reports the shared source servers, not this user's lane, and it needs no sign-in.
+// It needs no sign-in. When the page splits pools by app (lanes), this app reads the free pool's row:
+// "restocking" there means Antra-GO was given the last accounts while new free ones are added.
 const statusURL = "https://status.anandserver.cfd/status.json"
 
 const healthFresh = 60 * time.Second // the page itself refreshes once a minute
@@ -79,6 +80,13 @@ func fetchHealth(ctx context.Context, hc *http.Client, u string) SourceHealth {
 		Uptime map[string]struct {
 			H24 float64 `json:"24h"`
 		} `json:"uptime"`
+		Lanes struct {
+			Free struct {
+				Services map[string]struct {
+					Status string `json:"status"`
+				} `json:"services"`
+			} `json:"free"`
+		} `json:"lanes"`
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&page); err != nil || len(page.Services) == 0 {
 		out.Err = "the status page sent nothing readable"
@@ -86,6 +94,9 @@ func fetchHealth(ctx context.Context, hc *http.Client, u string) SourceHealth {
 	}
 	out.Updated = page.Updated
 	for id, s := range page.Services {
+		if f, ok := page.Lanes.Free.Services[id]; ok && f.Status != "" {
+			s.Status = f.Status
+		}
 		out.Services[id] = SourceState{Status: s.Status, Uptime24: page.Uptime[id].H24}
 	}
 	return out
