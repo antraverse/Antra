@@ -59,6 +59,6 @@ func (a *App) startup(ctx context.Context) {
 
 // Version is shown on the placeholder page.
 // version is set by release builds: -ldflags "-X main.version=<tag without v>".
-var version = "3.0.0-dev"
+var version = "3.0.1-dev"
 
 func (a *App) Version() string { return version }
