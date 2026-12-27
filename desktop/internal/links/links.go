@@ -497,11 +497,9 @@ func Split(text string) (links []Link, junk []string) {
 			links = append(links, l)
 		}
 		if bad != "" {
-			m := strings.TrimSpace(line) + ": " + bad
-			if r := []rune(m); len(r) > 80 {
-				m = string(r[:80]) + "..."
-			}
-			junk = append(junk, m)
+			// At most ~83 runes, but the reason gets its room first: cutting only the end hid "Audible ... not supported".
+			why := cut(bad, 48)
+			junk = append(junk, cut(strings.TrimSpace(line), 78-len([]rune(why)))+": "+why)
 		}
 	}
 	return links, junk
@@ -573,4 +571,12 @@ func Resolve(ctx context.Context, c *http.Client, l Link) (Link, error) {
 		}
 		cur = *next
 	}
+}
+
+// cut shortens s to n runes plus "...".
+func cut(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n]) + "..."
+	}
+	return s
 }
