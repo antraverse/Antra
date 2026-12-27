@@ -5,6 +5,7 @@ import (
 	"embed"
 	"os"
 	"runtime"
+	"strings"
 
 	"github.com/anandprtp/Antra/desktop/internal/applog"
 	"github.com/anandprtp/Antra/desktop/internal/locallib"
@@ -12,6 +13,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/mac"
+	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 //go:embed all:frontend/dist
@@ -38,6 +40,11 @@ func main() {
 		OnStartup:   func(ctx context.Context) { app.startup(ctx); registerFileDrop(ctx) },
 		OnShutdown:  func(context.Context) { app.shutdown() },
 		Bind:        []interface{}{app},
+		// One window per profile: a second launch would be a second writer on the same queue file and library.
+		SingleInstanceLock: &options.SingleInstanceLock{
+			UniqueId:               instanceID(profile),
+			OnSecondInstanceLaunch: func(options.SecondInstanceData) { app.focusWindow() },
+		},
 	})
 	if err != nil {
 		println("Error:", err.Error())
@@ -53,6 +60,20 @@ func (a *App) wire() {
 
 // shutdown ends a running browser login first (the browser is killed, its temp profile removed), then saves the queue.
 func (a *App) shutdown() { a.stopBrowserLogin(); a.closeQueue() }
+
+// instanceID names the single-instance lock after the profile folder, so a dev profile can run beside the real one.
+func instanceID(profile string) string {
+	return "io.github.antraverse.antra." + strings.NewReplacer(`\`, ".", "/", ".").Replace(strings.ToLower(profile))
+}
+
+// focusWindow brings the running window back when Antra is launched a second time.
+func (a *App) focusWindow() {
+	if a.ctx == nil {
+		return
+	}
+	wruntime.WindowUnminimise(a.ctx)
+	wruntime.WindowShow(a.ctx)
+}
 
 // frameless: Windows and Linux get the title strip's own buttons; macOS keeps its native traffic lights (hidden-inset bar).
 func frameless(goos string) bool { return goos != "darwin" }
