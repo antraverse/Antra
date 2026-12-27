@@ -249,3 +249,11 @@ func TestAudibleSaysNotSupported(t *testing.T) {
 		t.Errorf("lookalike host: %v", err)
 	}
 }
+
+// A long pasted line is cut, but the reason after it stays whole (the Audible message was cut to "Audibl...").
+func TestSplitKeepsReasonOfLongLine(t *testing.T) {
+	_, junk := Split("https://www.audible.com/pd/We-Are-Legion-We-Are-Bob-Audiobook/B01L082HJ2")
+	if len(junk) != 1 || !strings.HasSuffix(junk[0], ": Audible audiobooks are not supported in Antra") {
+		t.Fatalf("junk = %q", junk)
+	}
+}

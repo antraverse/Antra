@@ -176,7 +176,7 @@
       <ul class="errs t-14" role="alert">{#each linkErrors as e, i (i)}<li><bdi class="lk">{e.Link}</bdi> <span>{linkErrorCopy(e.Message)}</span></li>{/each}</ul>
     {/if}
     {#if junk.length}
-      <details class="junk t-14 ink-2"><summary>{t('downloads.paste.ignored', { count: junk.length })}</summary><ul>{#each junk as j, i (i)}<li><bdi>{j}</bdi></li>{/each}</ul></details>
+      <details class="junk t-14 ink-2" open={junk.length === 1}><summary>{t('downloads.paste.ignored', { count: junk.length })}</summary><ul>{#each junk as j, i (i)}<li><bdi>{j}</bdi></li>{/each}</ul></details>
     {/if}
     {#each releases as r (r.ID)}
       {#if r.Kind === 'podcast'}<EpisodePicker release={r} ondownload={(ids) => enqueue(r.ID, ids)} oncancel={() => drop(r.ID)} />
