@@ -209,6 +209,29 @@ func specUserFrames(t *id3v2.Tag) {
 		}
 		t.AddFrame("USLT", fr)
 	}
+	// issue 112: the same stray byte lands between the APIC description and the picture, so the
+	// image starts 00 FF D8 and every other reader shows a blank 0x0 cover.
+	pics := t.GetFrames("APIC")
+	t.DeleteFrames("APIC")
+	for _, fr := range pics {
+		if p, ok := fr.(id3v2.PictureFrame); ok {
+			fr = id3v2.UnknownFrame{Body: apicBody(p)}
+		}
+		t.AddFrame("APIC", fr)
+	}
+}
+
+// apicBody: UTF-16 with BOM, MIME, picture type, description, picture. A picture that starts with
+// the stray 0 of an earlier write (00 + JPEG/PNG magic) loses it, so re-tagging heals old files.
+func apicBody(p id3v2.PictureFrame) []byte {
+	pic := p.Picture
+	if len(pic) > 4 && pic[0] == 0 && (bytes.HasPrefix(pic[1:], []byte{0xFF, 0xD8, 0xFF}) || bytes.HasPrefix(pic[1:], []byte("\x89PNG"))) {
+		pic = pic[1:]
+	}
+	b := append([]byte{1}, p.MimeType...)
+	b = append(b, 0, p.PictureType)
+	b = append(b, utf16BOM(p.Description)...)
+	return append(b, pic...)
 }
 
 // usltBody: UTF-16 with BOM, "eng", empty description, lyrics.

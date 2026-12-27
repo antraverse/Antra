@@ -411,7 +411,7 @@ func TestDateText(t *testing.T) {
 }
 
 func TestUnsupported(t *testing.T) {
-	if err := Write("x.opus", Fields{}, Options{}); !errors.Is(err, ErrUnsupported) {
+	if err := Write("x.ogg", Fields{}, Options{}); !errors.Is(err, ErrUnsupported) { // .opus is tagged since issue 112
 		t.Fatal(err)
 	}
 	if _, err := Read("x.wav"); !errors.Is(err, ErrUnsupported) {

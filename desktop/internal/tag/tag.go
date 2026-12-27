@@ -71,6 +71,8 @@ func Write(path string, f Fields, o Options) error {
 		return writeMP3(path, f, o)
 	case ".m4a", ".mp4":
 		return writeMP4(path, f, o)
+	case ".opus":
+		return writeOpus(path, f, o)
 	}
 	return ErrUnsupported
 }
@@ -84,6 +86,8 @@ func Read(path string) (Fields, error) {
 		return readMP3(path)
 	case ".m4a", ".mp4":
 		return readMP4(path)
+	case ".opus":
+		return readOpus(path)
 	}
 	return Fields{}, ErrUnsupported
 }
