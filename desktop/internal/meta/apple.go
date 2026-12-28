@@ -457,6 +457,7 @@ func (a *Apple) loadAlbum(ctx context.Context, id, sf string) (Release, error) {
 	for _, f := range storefrontsFor(sf) {
 		r, st, err := a.catalogAlbum(ctx, id, f)
 		if err == nil {
+			a.fillFromLookup(ctx, &r, id, sf)
 			return r, nil
 		}
 		if st != 404 {
@@ -484,6 +485,41 @@ func (a *Apple) loadAlbum(ctx context.Context, id, sf string) (Release, error) {
 		}
 	}
 	return r, nil
+}
+
+// fillFromLookup fills the length and explicitness the catalogue leaves out of songs it cannot stream in the
+// storefront (Oasis "Time Flies... (Remastered)" in us: availableTrackCount 0, no durationInMillis or contentRating)
+// from the iTunes lookup, which still lists them. Without a length the gateway and the ISRC guess cannot check a match.
+func (a *Apple) fillFromLookup(ctx context.Context, r *Release, id, sf string) {
+	need := false
+	for _, t := range r.Tracks {
+		need = need || t.DurationMs == 0 || t.Explicit == nil
+	}
+	if !need {
+		return
+	}
+	songs, _, err := a.itunesSongs(ctx, id, sf)
+	if err != nil {
+		return
+	}
+	type pos struct{ disc, n int }
+	by := map[pos]Track{}
+	for _, s := range songs {
+		by[pos{s.DiscNumber, s.TrackNumber}] = s
+	}
+	for i := range r.Tracks {
+		t := &r.Tracks[i]
+		s, ok := by[pos{t.DiscNumber, t.TrackNumber}]
+		if !ok || !strings.EqualFold(s.Title, t.Title) {
+			continue
+		}
+		if t.DurationMs == 0 {
+			t.DurationMs = s.DurationMs
+		}
+		if t.Explicit == nil {
+			t.Explicit = s.Explicit
+		}
+	}
 }
 
 // catalogAlbum reads an album and every page of its tracks relationship. Any
