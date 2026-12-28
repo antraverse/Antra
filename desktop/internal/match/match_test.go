@@ -151,3 +151,21 @@ func TestPickMore(t *testing.T) {
 		t.Fatalf("nil Explicit must not be penalised, got %d", i)
 	}
 }
+
+// Music of the Spheres names several songs with a symbol only; normalize leaves nothing of them, which scored
+// every copy 0 (never picked). Symbols compare as symbols, and never match a worded title.
+func TestSymbolOnlyTitles(t *testing.T) {
+	want := meta.Track{Title: "∞", Artist: "Coldplay", Artists: []string{"Coldplay"}, DurationMs: 226141}
+	cs := []Candidate{{Title: "Infinity Sign", Artists: []string{"Coldplay"}, DurationMs: 226141},
+		{Title: "♡", Artists: []string{"Coldplay"}, DurationMs: 226141},
+		{Title: "∞", Artists: []string{"Coldplay"}, DurationMs: 226000}}
+	if i, ok := Pick(want, cs, Opts{}); !ok || i != 2 {
+		t.Fatalf("Pick = %d %v, want the ∞ copy", i, ok)
+	}
+	if s := Score(want, cs[1]); s >= acceptThreshold {
+		t.Fatalf("∞ vs ♡ scored %.2f", s)
+	}
+	if s := Score(meta.Track{Title: "*✧", Artist: "Coldplay"}, Candidate{Title: "*✧ (Live)", Artists: []string{"Coldplay"}}); s >= acceptThreshold {
+		t.Fatalf("live copy scored %.2f", s)
+	}
+}
