@@ -16,6 +16,7 @@ import (
 
 	"github.com/anandprtp/Antra/desktop/internal/direct"
 	"github.com/anandprtp/Antra/desktop/internal/ffmpeg"
+	"github.com/anandprtp/Antra/desktop/internal/enrich"
 	"github.com/anandprtp/Antra/desktop/internal/format"
 	"github.com/anandprtp/Antra/desktop/internal/job"
 	"github.com/anandprtp/Antra/desktop/internal/library"
@@ -368,6 +369,7 @@ func (a *App) jobConfigFor(st Settings) (job.Config, string) {
 		d := dz.FillAlbumFacts(ctx, t)
 		return meta.FillFromITunes(ctx, nil, t) || d
 	}
+	cfg.AltISRC = func(ctx context.Context, t meta.Track) (string, bool) { return enrich.AltISRC(ctx, dz, t) }
 	if st.SaveArtistImage {
 		var mu sync.Mutex
 		seen := map[string]string{} // one lookup per artist per job, misses included
