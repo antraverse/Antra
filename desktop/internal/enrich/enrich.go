@@ -245,6 +245,51 @@ func (lk *lookup) guessSecond(t meta.Track) (meta.Track, bool) {
 	return h, true
 }
 
+// altReads caps how many ranked hits AltISRC reads looking for another ISRC.
+const altReads = 3
+
+var bracketRe = regexp.MustCompile(`\s*[\(\[][^\)\]]*[\)\]]`)
+
+// AltISRC finds t's song under another ISRC: the same song on another release (a compilation's remaster ISRC that
+// no store but the compilation's carries, live: Oasis "Lyla (Remastered)" GBQCP2000025 vs "Lyla" GBBQY0500089).
+// The free gateway matches by ISRC only, so this is the text search v2's mirrors did. Same acceptance rule as a
+// guess (score, length within 5 s); Deezer's search first, then the second source.
+func AltISRC(ctx context.Context, d *meta.Deezer, t meta.Track) (string, bool) {
+	own := strings.ToUpper(strings.TrimSpace(t.ISRC))
+	lk := &lookup{ctx: ctx, d: d, b: newBudget(2 * (1 + altReads))}
+	q := strings.TrimSpace(t.Artist + " " + bracketRe.ReplaceAllString(t.Title, ""))
+	other := func(isrc string) bool {
+		isrc = strings.ToUpper(strings.TrimSpace(isrc))
+		return isrcRe.MatchString(isrc) && isrc != own
+	}
+	var hits []meta.Track
+	if lk.do(func() (e error) { hits, e = d.SearchTracks(ctx, q); return }) == nil {
+		for k, i := range rankHits(t, hits) {
+			if k == altReads {
+				break
+			}
+			if full, ok := lk.read(hits[i].DeezerID); ok && other(full.ISRC) {
+				return strings.ToUpper(full.ISRC), true
+			}
+		}
+	}
+	sg := SecondGuess
+	if sg == nil || ctx.Err() != nil || secondLimit.Wait(ctx) != nil {
+		return "", false
+	}
+	if hits, err := sg.Search(ctx, q); err == nil {
+		for k, i := range rankHits(t, hits) {
+			if k == altReads {
+				break
+			}
+			if h, ok := sg.Full(ctx, hits[i]); ok && other(h.ISRC) {
+				return strings.ToUpper(strings.TrimSpace(h.ISRC)), true
+			}
+		}
+	}
+	return "", false
+}
+
 // Enrich fills r in place. Existing ISRCs, dates, previews and row ids are
 // never replaced. b is shared by the releases of one preview; nil means a fresh
 // 5,000-lookup budget. Tracks left without an ISRC because a lookup failed are
