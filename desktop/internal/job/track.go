@@ -57,7 +57,7 @@ func (e *NoSourceError) Is(t error) bool { return t == ErrNoSource }
 type Placer interface {
 	Target(t meta.Track, out naming.Output) (path, existing string, skip bool, err error)
 	Place(ctx context.Context, t meta.Track, partPath string, out naming.Output) (string, error)
-	Tidy(t meta.Track)
+	Tidy(t meta.Track, ext string)
 }
 
 // Library is a Placer that also keeps playlist folders (the library package).
@@ -353,7 +353,7 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 	defer func() { // a failed track leaves no empty folders; a kept .part keeps its folder
 		if err != nil {
 			if _, serr := os.Stat(part); os.IsNotExist(serr) {
-				p.Tidy(t)
+				p.Tidy(t, ext)
 			} else if serr == nil {
 				res.Part = part // the queue deletes it when the row is dismissed or cleared
 			}
