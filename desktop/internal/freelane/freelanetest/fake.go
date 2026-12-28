@@ -67,6 +67,7 @@ type Server struct {
 	NotFound    map[string]bool   // service -> 404
 	TidalBody   map[string]any    // "<kind>/<id>" -> answer of /tidal/<kind>/<id> (missing = 404)
 	QobuzBody   map[string]any    // "<kind>/<id>" -> answer of /qobuz/<kind>/<id> (missing = 404)
+	Slow        time.Duration     // every answer waits this long before its headers (set before requests)
 
 	devices map[string]*device
 	tokens  map[string]token
@@ -187,6 +188,7 @@ func (s *Server) verify(r *http.Request, grace time.Duration) (*device, bool) {
 }
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
+	time.Sleep(s.Slow)
 	s.Lock()
 	held := true
 	release := func() {

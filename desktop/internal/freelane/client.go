@@ -67,6 +67,7 @@ type Client struct {
 	key   *devicekey.Key
 	store *Store
 	hc    *http.Client
+	slow  *http.Client // TIDAL/Qobuz link metadata: the gateway gives the mirror up to 90 s
 	now   func() time.Time
 
 	mu      sync.Mutex
@@ -75,22 +76,29 @@ type Client struct {
 	renewMu sync.Mutex
 }
 
+// headerWait is how long an answer may take to start; metaWait is the same for TIDAL/Qobuz link
+// metadata, which the gateway lets its mirror build for up to 90 s (a 100-track TIDAL playlist
+// took over 30 s live). Vars so tests stay fast.
+var headerWait, metaWait = 30 * time.Second, 100 * time.Second
+
 func New(base string, key *devicekey.Key, store *Store) *Client {
 	tr := &http.Transport{
 		Proxy:                 http.ProxyFromEnvironment,
 		DialContext:           (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
 		TLSHandshakeTimeout:   10 * time.Second,
-		ResponseHeaderTimeout: 30 * time.Second,
+		ResponseHeaderTimeout: headerWait,
 		ForceAttemptHTTP2:     true,
 		MaxIdleConnsPerHost:   8,
 	}
+	slow := tr.Clone()
+	slow.ResponseHeaderTimeout = metaWait
+	// No overall timeout: stream bodies may take minutes. Redirects are refused so the
+	// signed X-Go-* headers never follow to another host.
+	noRedirect := func(*http.Request, []*http.Request) error { return errors.New("unexpected redirect") }
 	return &Client{
 		base: strings.TrimRight(base, "/"), key: key, store: store, now: time.Now,
-		// No overall timeout: stream bodies may take minutes. Redirects are refused so the
-		// signed X-Go-* headers never follow to another host.
-		hc: &http.Client{Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error {
-			return errors.New("unexpected redirect")
-		}},
+		hc:   &http.Client{Transport: tr, CheckRedirect: noRedirect},
+		slow: &http.Client{Transport: slow, CheckRedirect: noRedirect},
 	}
 }
 
@@ -156,7 +164,11 @@ func (c *Client) send(ctx context.Context, method, pathQS string, body []byte, h
 		req.Header.Set("X-Go-Ts", strconv.FormatInt(ts, 10))
 		req.Header.Set("X-Go-Sig", c.key.Sign(method, pathQS, ts))
 	}
-	resp, err := c.hc.Do(req)
+	hc := c.hc
+	if strings.HasPrefix(pathQS, freePrefix+"tidal/") || strings.HasPrefix(pathQS, freePrefix+"qobuz/") {
+		hc = c.slow
+	}
+	resp, err := hc.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
