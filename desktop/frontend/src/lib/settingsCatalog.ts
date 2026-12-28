@@ -130,7 +130,7 @@ export const CATALOG: SettingRow[] = [
   { key: 'apple_storefront', area: 'sources', label: 'Apple Music country', kind: 'select', help: 'The storefront used for Apple lookups.' },
   { key: 'check_updates', area: 'about', label: 'Check for updates', kind: 'switch', help: 'Look for a new version at start and every few hours. Updates are signed and checked before they install.' },
   // Lyrics & extras
-  { key: 'fetch_lyrics', area: 'lyrics', label: 'Lyrics', kind: 'switch', help: 'Find lyrics and keep them with each track.' },
+  { key: 'fetch_lyrics', area: 'lyrics', label: 'Lyrics', kind: 'switch', help: 'Find lyrics and embed them in FLAC, ALAC, AAC and MP3 files. Opus gets a .lrc file beside it instead.' },
   { key: 'replaygain', area: 'lyrics', label: 'ReplayGain', kind: 'switch', help: 'Measure loudness and write it to the tags.' },
   { key: 'verify_audio', area: 'lyrics', label: 'Check the audio', kind: 'switch', help: 'Fingerprint each file to catch the wrong song.' },
   { key: 'verify_audio_threshold', area: 'lyrics', label: 'Check strictness', kind: 'number', help: '0.20 (loose) to 0.45 (strict).' },
