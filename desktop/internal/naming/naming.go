@@ -222,7 +222,11 @@ func collapseOrphans(s string) string {
 func render(tmpl string, vals map[string]string, p Prefs, isPath bool) string {
 	repl := p.IllegalCharacterReplacement
 	raw := tokenRE.ReplaceAllStringFunc(tmpl, func(m string) string {
-		v := strings.TrimSpace(vals[strings.ToLower(m[1:len(m)-1])])
+		k := strings.ToLower(m[1 : len(m)-1])
+		if k == "albumartist" { // Antra-GO's name for it, pasted from there
+			k = "album_artist"
+		}
+		v := strings.TrimSpace(vals[k])
 		if isPath { // a "/" inside a value must not become a folder level
 			v = strings.NewReplacer("/", repl, `\`, repl).Replace(v)
 		}
