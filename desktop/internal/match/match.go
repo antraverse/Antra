@@ -118,11 +118,19 @@ func SameName(want, got string) bool { return stringSimilarity(want, got) >= 0.8
 
 // stringSimilarity is string_similarity (difflib ratio after normalize).
 func stringSimilarity(a, b string) float64 {
-	a, b = normalize(a), normalize(b)
-	if a == "" || b == "" {
-		return 0
+	na, nb := normalize(a), normalize(b)
+	if na == "" || nb == "" { // a title of symbols only ("∞", "♡") normalizes to nothing: compare the symbols
+		na, nb = symbols(a), symbols(b)
+		if na == "" || nb == "" {
+			return 0
+		}
 	}
-	return ratio([]rune(a), []rune(b))
+	return ratio([]rune(na), []rune(nb))
+}
+
+// symbols is s lowercased without brackets' content and spaces, keeping punctuation and symbols.
+func symbols(s string) string {
+	return spacesRe.ReplaceAllString(parenRe.ReplaceAllString(strings.ToLower(s), ""), "")
 }
 
 // --- difflib.SequenceMatcher(None, a, b).ratio(), autojunk on ---------------
