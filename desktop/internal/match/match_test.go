@@ -169,3 +169,19 @@ func TestSymbolOnlyTitles(t *testing.T) {
 		t.Fatalf("live copy scored %.2f", s)
 	}
 }
+
+// v2 also docked a copy whose title marks it clean when the wanted title does not (resolver._CLEAN_VERSION_RE):
+// stores often leave the explicit flag off, so the title is the only sign.
+func TestCleanTitleRanksBelow(t *testing.T) {
+	tr := meta.Track{Title: "HUMBLE.", Artist: "Kendrick Lamar", Artists: []string{"Kendrick Lamar"}, DurationMs: 177000}
+	clean := Candidate{Title: "HUMBLE. (Clean Version)", Artists: []string{"Kendrick Lamar"}, DurationMs: 177000}
+	plain := Candidate{Title: "HUMBLE.", Artists: []string{"Kendrick Lamar"}, DurationMs: 179000}
+	if i, ok := Pick(tr, []Candidate{clean, plain}, Opts{PreferExplicit: true}); !ok || i != 1 {
+		t.Fatalf("Pick = %d %v, want the uncensored copy", i, ok)
+	}
+	tr.Title = "HUMBLE. (Radio Edit)" // asked for the edit: no penalty
+	edit := Candidate{Title: "HUMBLE. (Radio Edit)", Artists: []string{"Kendrick Lamar"}, DurationMs: 177000}
+	if i, ok := Pick(tr, []Candidate{edit}, Opts{PreferExplicit: true}); !ok || i != 0 {
+		t.Fatalf("Pick = %d %v", i, ok)
+	}
+}

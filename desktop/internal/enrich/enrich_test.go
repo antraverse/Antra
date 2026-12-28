@@ -413,3 +413,23 @@ func TestSecondGuessNotAskedWhenDeezerFinds(t *testing.T) {
 		t.Fatalf("%+v second calls=%d", r.Tracks[0], n.Load())
 	}
 }
+
+// An explicit track whose ISRC is guessed must get the explicit copy's ISRC, not the clean edit's of the same length.
+func TestGuessKeepsExplicitness(t *testing.T) {
+	h := func(id string, ex bool) string {
+		return fmt.Sprintf(`{"id":%s,"title":"Song","duration":200,"explicit_lyrics":%v,"artist":{"name":"Artist"}}`, id, ex)
+	}
+	f := &fakeDeezer{hits: h("1", false) + "," + h("2", true),
+		tracks: map[string]string{"1": full("1", "Song", 200, "USCLN0000001"), "2": full("2", "Song", 200, "USEXP0000002")}}
+	d := f.start(t)
+	yes, no := true, false
+	tr := want("Song", "", 200000)
+	tr.Explicit = &yes
+	if isrc, ok := GuessISRC(context.Background(), d, tr); !ok || isrc != "USEXP0000002" {
+		t.Fatalf("explicit: %q %v", isrc, ok)
+	}
+	tr.Explicit = &no
+	if isrc, ok := GuessISRC(context.Background(), d, tr); !ok || isrc != "USCLN0000001" {
+		t.Fatalf("clean: %q %v", isrc, ok)
+	}
+}

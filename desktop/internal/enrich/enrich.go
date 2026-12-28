@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -157,22 +158,39 @@ func (lk *lookup) guess(t meta.Track) (meta.Track, bool) {
 	return full, true
 }
 
-// bestHit is the hit passing guessCandidate whose length is closest to t's, or -1.
+// bestHit is the best of rankHits, or -1.
 func bestHit(t meta.Track, hits []meta.Track) int {
-	best, bestD := -1, 1<<30
+	if r := rankHits(t, hits); len(r) > 0 {
+		return r[0]
+	}
+	return -1
+}
+
+// rankHits is the hits passing guessCandidate, best first: the same explicitness as t when both say (a clean edit
+// has the explicit one's length, so length alone picked it as often as not), then the closest length.
+func rankHits(t meta.Track, hits []meta.Track) []int {
+	var ok []int
 	for i, h := range hits {
-		if !guessCandidate(t, h) {
-			continue
-		}
-		dd := t.DurationMs - h.DurationMs
-		if dd < 0 {
-			dd = -dd
-		}
-		if dd < bestD {
-			best, bestD = i, dd
+		if guessCandidate(t, h) {
+			ok = append(ok, i)
 		}
 	}
-	return best
+	miss := func(h meta.Track) bool { return t.Explicit != nil && h.Explicit != nil && *t.Explicit != *h.Explicit }
+	dist := func(h meta.Track) int {
+		if d := t.DurationMs - h.DurationMs; d >= 0 {
+			return d
+		} else {
+			return -d
+		}
+	}
+	sort.SliceStable(ok, func(x, y int) bool {
+		a, b := hits[ok[x]], hits[ok[y]]
+		if miss(a) != miss(b) {
+			return !miss(a)
+		}
+		return dist(a) < dist(b)
+	})
+	return ok
 }
 
 // Second is a second ISRC guess source, tried when Deezer's search has no acceptable hit: Deezer is not offered in
