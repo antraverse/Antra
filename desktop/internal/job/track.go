@@ -87,15 +87,16 @@ type Config struct {
 	SourceOrder                     []string // custom mode: only these sources, in this order; empty = the format's ladder
 	Direct                          map[string]direct.Source
 	Files                           Files
-	Lyrics                          *lyrics.Fetcher                         // nil = no lyrics lookups
-	Enrich                          func(context.Context, *meta.Track) bool // fills missing album facts; nil = none
-	ArtistPicture                   func(context.Context, string) string    // artist name -> picture URL when the track has none; nil = none
-	HTTP                            *http.Client                            // covers and fingerprint previews; nil = meta.Client()
-	Root                            string                                  // library root, for the post command
-	Complete                        bool                                    // the run covers the whole release (playlist prune/renumber)
-	Prior                           []Prior                                 // rows of this release saved by an earlier run (resume, retry)
-	PriorFailed                     int                                     // rows of this release that failed in an earlier run
-	NoAutoPrune                     bool                                    // the job lost rows (Dismiss): orphans are only reported
+	Lyrics                          *lyrics.Fetcher                                  // nil = no lyrics lookups
+	Enrich                          func(context.Context, *meta.Track) bool          // fills missing album facts; nil = none
+	ArtistPicture                   func(context.Context, string) string             // artist name -> picture URL when the track has none; nil = none
+	AltISRC                         func(context.Context, meta.Track) (string, bool) // the same song under another ISRC (enrich.AltISRC); nil = none
+	HTTP                            *http.Client                                     // covers and fingerprint previews; nil = meta.Client()
+	Root                            string                                           // library root, for the post command
+	Complete                        bool                                             // the run covers the whole release (playlist prune/renumber)
+	Prior                           []Prior                                          // rows of this release saved by an earlier run (resume, retry)
+	PriorFailed                     int                                              // rows of this release that failed in an earlier run
+	NoAutoPrune                     bool                                             // the job lost rows (Dismiss): orphans are only reported
 	memo                            *memo
 }
 
@@ -324,6 +325,35 @@ func needsFFmpeg(f format.Format, s format.Step) bool {
 	return s.Service == "amazon" || s.Service == "apple" || (s.Service == "tidal" && s.Quality == "hires")
 }
 
+// linkID is the id the link itself carries for a gateway service: the exact recording, no lookup needed.
+func linkID(service string, t meta.Track) string {
+	return map[string]string{"deezer": t.DeezerID, "amazon": t.AmazonASIN, "qobuz": t.QobuzID, "tidal": t.TidalID}[service]
+}
+
+// altSteps is the second pass when every step failed: the gateway matches by ISRC only, and a compilation's
+// remaster ISRC may be on no store but the compilation's (Oasis, Time Flies... (Remastered)), where v2's mirrors
+// fell back to a text search. cfg.AltISRC finds the same song under another ISRC; the gateway steps that get
+// another id from it are tried again, and *ids becomes that answer.
+func altSteps(ctx context.Context, c *freelane.Client, t meta.Track, cfg Config, withApple bool, steps []format.Step, ids *freelane.IDs) []format.Step {
+	alt, ok := cfg.AltISRC(ctx, t)
+	if !ok || strings.EqualFold(alt, t.ISRC) {
+		return nil
+	}
+	t.ISRC = alt
+	more, err := c.IDs(ctx, t, withApple)
+	if err != nil {
+		return nil
+	}
+	var out []format.Step
+	for _, s := range steps {
+		if id := gatewayID(s.Service, more); s.Kind == format.Gateway && linkID(s.Service, t) == "" && id != "" && id != gatewayID(s.Service, *ids) {
+			out = append(out, s)
+		}
+	}
+	*ids = more
+	return out
+}
+
 // gatewayID picks the id a gateway service streams by from the ids answer.
 func gatewayID(service string, ids freelane.IDs) string {
 	return map[string]string{"deezer": ids.Deezer, "tidal": ids.Tidal, "amazon": ids.ASIN, "apple": ids.Apple, "qobuz": ids.Qobuz}[service]
@@ -433,6 +463,8 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 	if noFF { // a FLAC body is all that can be used; an MP4 is refused at the 12-byte sniff
 		accept = func(k media.Kind) bool { return k == media.FLAC }
 	}
+	altTried := false
+again:
 	// An Apple link's own song goes first (v2 did); its ISRC twin follows, since one can stream where the other cannot.
 	run := make([]tryStep, 0, len(steps)+1)
 	for _, s := range steps {
@@ -483,20 +515,12 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 				reasons = append(reasons, label+": skipped (daily limit)")
 				continue
 			}
-			id := ""
-			switch s.Service { // the link's own id is the exact recording: no lookup, no ISRC needed
-			case "deezer":
-				id = t.DeezerID
-			case "amazon":
-				id = t.AmazonASIN
-			case "qobuz":
-				id = t.QobuzID
-			case "tidal":
-				id = t.TidalID
-			case "apple":
-				if !s.byLookup {
-					id = t.AppleID
+			id := linkID(s.Service, t) // the link's own id is the exact recording: no lookup, no ISRC needed
+			if s.Service == "apple" && !s.byLookup {
+				if altTried { // the link's own Apple song already failed in the first pass
+					continue
 				}
+				id = t.AppleID
 			}
 			if id == "" {
 				if err := lookup(); err != nil && !errors.Is(err, freelane.ErrNoISRC) {
@@ -630,6 +654,13 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 		notes, m, g := finish(ctx, cfg, t, final, s.Service, flabel, false)
 		return Result{Path: final, Source: s.Service, Format: flabel, DailyLimit: daily != nil, Reasons: reasons, Debug: debug,
 			Notes: notes, loud: m, gain: g}, nil
+	}
+	if !altTried && daily == nil && ctx.Err() == nil && validISRC && cfg.AltISRC != nil && lookup() == nil {
+		altTried = true
+		if steps = altSteps(ctx, c, t, cfg, withApple, steps, &ids); len(steps) > 0 {
+			debug = append(debug, "every source failed: trying the same song under another ISRC")
+			goto again
+		}
 	}
 	if daily != nil {
 		return Result{Reasons: reasons, Debug: debug}, daily

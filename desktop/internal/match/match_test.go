@@ -151,3 +151,37 @@ func TestPickMore(t *testing.T) {
 		t.Fatalf("nil Explicit must not be penalised, got %d", i)
 	}
 }
+
+// Music of the Spheres names several songs with a symbol only; normalize leaves nothing of them, which scored
+// every copy 0 (never picked). Symbols compare as symbols, and never match a worded title.
+func TestSymbolOnlyTitles(t *testing.T) {
+	want := meta.Track{Title: "∞", Artist: "Coldplay", Artists: []string{"Coldplay"}, DurationMs: 226141}
+	cs := []Candidate{{Title: "Infinity Sign", Artists: []string{"Coldplay"}, DurationMs: 226141},
+		{Title: "♡", Artists: []string{"Coldplay"}, DurationMs: 226141},
+		{Title: "∞", Artists: []string{"Coldplay"}, DurationMs: 226000}}
+	if i, ok := Pick(want, cs, Opts{}); !ok || i != 2 {
+		t.Fatalf("Pick = %d %v, want the ∞ copy", i, ok)
+	}
+	if s := Score(want, cs[1]); s >= acceptThreshold {
+		t.Fatalf("∞ vs ♡ scored %.2f", s)
+	}
+	if s := Score(meta.Track{Title: "*✧", Artist: "Coldplay"}, Candidate{Title: "*✧ (Live)", Artists: []string{"Coldplay"}}); s >= acceptThreshold {
+		t.Fatalf("live copy scored %.2f", s)
+	}
+}
+
+// v2 also docked a copy whose title marks it clean when the wanted title does not (resolver._CLEAN_VERSION_RE):
+// stores often leave the explicit flag off, so the title is the only sign.
+func TestCleanTitleRanksBelow(t *testing.T) {
+	tr := meta.Track{Title: "HUMBLE.", Artist: "Kendrick Lamar", Artists: []string{"Kendrick Lamar"}, DurationMs: 177000}
+	clean := Candidate{Title: "HUMBLE. (Clean Version)", Artists: []string{"Kendrick Lamar"}, DurationMs: 177000}
+	plain := Candidate{Title: "HUMBLE.", Artists: []string{"Kendrick Lamar"}, DurationMs: 179000}
+	if i, ok := Pick(tr, []Candidate{clean, plain}, Opts{PreferExplicit: true}); !ok || i != 1 {
+		t.Fatalf("Pick = %d %v, want the uncensored copy", i, ok)
+	}
+	tr.Title = "HUMBLE. (Radio Edit)" // asked for the edit: no penalty
+	edit := Candidate{Title: "HUMBLE. (Radio Edit)", Artists: []string{"Kendrick Lamar"}, DurationMs: 177000}
+	if i, ok := Pick(tr, []Candidate{edit}, Opts{PreferExplicit: true}); !ok || i != 0 {
+		t.Fatalf("Pick = %d %v", i, ok)
+	}
+}

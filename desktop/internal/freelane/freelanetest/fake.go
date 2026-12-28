@@ -57,16 +57,18 @@ type Server struct {
 	Hits        map[string]int // every request per path
 	TracksToday int
 
-	IDsBody     map[string]any    // answer of /ids (default all null)
-	LastIDs     map[string]string // query of the last /ids call
-	LyricsBody  map[string]any    // answer of /lyrics (default: no lyrics)
-	LastLyrics  map[string]string // query of the last /lyrics call
-	BreakAlways bool              // BreakAfter applies to every stream, not just the next
-	BreakAfter  int               // close the next stream connection after N body bytes (once)
-	IgnoreRange bool              // answer 200 with the whole body to a Range request
-	NotFound    map[string]bool   // service -> 404
-	TidalBody   map[string]any    // "<kind>/<id>" -> answer of /tidal/<kind>/<id> (missing = 404)
-	QobuzBody   map[string]any    // "<kind>/<id>" -> answer of /qobuz/<kind>/<id> (missing = 404)
+	IDsBody     map[string]any            // answer of /ids (default all null)
+	IDsByISRC   map[string]map[string]any // answer of /ids for one ISRC (instead of IDsBody)
+	LastIDs     map[string]string         // query of the last /ids call
+	LyricsBody  map[string]any            // answer of /lyrics (default: no lyrics)
+	LastLyrics  map[string]string         // query of the last /lyrics call
+	BreakAlways bool                      // BreakAfter applies to every stream, not just the next
+	BreakAfter  int                       // close the next stream connection after N body bytes (once)
+	IgnoreRange bool                      // answer 200 with the whole body to a Range request
+	NotFound    map[string]bool           // service -> 404
+	TidalBody   map[string]any            // "<kind>/<id>" -> answer of /tidal/<kind>/<id> (missing = 404)
+	QobuzBody   map[string]any            // "<kind>/<id>" -> answer of /qobuz/<kind>/<id> (missing = 404)
+	Slow        time.Duration             // every answer waits this long before its headers (set before requests)
 
 	devices map[string]*device
 	tokens  map[string]token
@@ -187,6 +189,7 @@ func (s *Server) verify(r *http.Request, grace time.Duration) (*device, bool) {
 }
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
+	time.Sleep(s.Slow)
 	s.Lock()
 	held := true
 	release := func() {
@@ -294,8 +297,11 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			errReply(w, 400, "bad_request", 0)
 			return
 		}
-		body := map[string]any{}
-		for k, v := range s.IDsBody {
+		body, ans := map[string]any{}, s.IDsBody
+		if a, ok := s.IDsByISRC[isrc]; ok {
+			ans = a
+		}
+		for k, v := range ans {
 			if k != "apple" || q.Get("with") == "apple" {
 				body[k] = v
 			}

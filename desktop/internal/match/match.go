@@ -49,6 +49,7 @@ var (
 	yearRe    = regexp.MustCompile(`^(19|20)\p{Nd}\p{Nd}$`)
 	splitW    = regexp.MustCompile(`[^` + wch + `]+`)
 	artistSep = regexp.MustCompile(`(?i),|&|/|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|\bwith\b|\bvs\.?\b|\bx\b`)
+	cleanRe   = regexp.MustCompile(`(?i)\b(radio\s*edit|clean(\s+(version|edit|mix))?|edited(\s+version)?|censored)\b`) // resolver._CLEAN_VERSION_RE
 	tributeRe = regexp.MustCompile(`(?i)\b(karaoke|tribute|cover(s| band| version)?|in the style of|made famous|vitamin string quartet|rockabye baby|kidz bop|party tyme|ameritz|8[- ]?bit arcade|lullaby|music box|sleep baby|piano dreamers)\b`)
 )
 
@@ -118,11 +119,19 @@ func SameName(want, got string) bool { return stringSimilarity(want, got) >= 0.8
 
 // stringSimilarity is string_similarity (difflib ratio after normalize).
 func stringSimilarity(a, b string) float64 {
-	a, b = normalize(a), normalize(b)
-	if a == "" || b == "" {
-		return 0
+	na, nb := normalize(a), normalize(b)
+	if na == "" || nb == "" { // a title of symbols only ("∞", "♡") normalizes to nothing: compare the symbols
+		na, nb = symbols(a), symbols(b)
+		if na == "" || nb == "" {
+			return 0
+		}
 	}
-	return ratio([]rune(a), []rune(b))
+	return ratio([]rune(na), []rune(nb))
+}
+
+// symbols is s lowercased without brackets' content and spaces, keeping punctuation and symbols.
+func symbols(s string) string {
+	return spacesRe.ReplaceAllString(parenRe.ReplaceAllString(strings.ToLower(s), ""), "")
 }
 
 // --- difflib.SequenceMatcher(None, a, b).ratio(), autojunk on ---------------
@@ -486,7 +495,8 @@ func Pick(t meta.Track, cs []Candidate, o Opts) (int, bool) {
 			continue
 		}
 		rank := s
-		if o.PreferExplicit && t.Explicit != nil && *t.Explicit && c.Explicit != nil && !*c.Explicit {
+		if o.PreferExplicit && ((t.Explicit != nil && *t.Explicit && c.Explicit != nil && !*c.Explicit) ||
+			(cleanRe.MatchString(uword(c.Title)) && !cleanRe.MatchString(uword(queryTitle(t))))) { // a clean/radio edit by its title
 			rank -= explicitPenalty
 		}
 		d := math.MaxInt32 // unknown duration loses ties
