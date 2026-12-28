@@ -433,3 +433,21 @@ func TestGuessKeepsExplicitness(t *testing.T) {
 		t.Fatalf("clean: %q %v", isrc, ok)
 	}
 }
+
+// AltISRC: the same song under another ISRC. The compilation's own copy (same ISRC) and another version (live)
+// are passed over.
+func TestAltISRC(t *testing.T) {
+	f := &fakeDeezer{hits: hit("3", "Song", "Live", 200) + "," + hit("1", "Song", "Remastered", 200) + "," + hit("2", "Song", "", 202),
+		tracks: map[string]string{"1": full("1", "Song", 200, "GBQCP2000025"), "2": full("2", "Song", 202, "GBBQY0500089"),
+			"3": full("3", "Song (Live)", 200, "GBLIV0000003")}}
+	d := f.start(t)
+	tr := want("Song (Remastered)", "", 200000)
+	tr.ISRC = "GBQCP2000025"
+	if isrc, ok := AltISRC(context.Background(), d, tr); !ok || isrc != "GBBQY0500089" {
+		t.Fatalf("AltISRC = %q %v", isrc, ok)
+	}
+	f.hits = hit("1", "Song", "Remastered", 200) // only its own copy: none
+	if isrc, ok := AltISRC(context.Background(), d, tr); ok {
+		t.Fatalf("AltISRC = %q, want none", isrc)
+	}
+}

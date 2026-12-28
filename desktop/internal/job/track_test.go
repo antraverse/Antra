@@ -423,3 +423,27 @@ func TestAllSourcesDisabledNote(t *testing.T) {
 		t.Fatalf("summary notes %v", s.Notes)
 	}
 }
+
+// The gateway matches by ISRC only. A compilation's remaster ISRC may be carried by no store but the compilation's
+// (Oasis, Time Flies... (Remastered)): Deezer answers with a copy it cannot stream. When every step failed, the same
+// song under its other ISRC is tried for the gateway steps that get another id.
+func TestAltISRCSecondPass(t *testing.T) {
+	c, fk, p := setup(t)
+	tr := track
+	tr.DeezerID = ""
+	fk.IDsByISRC = map[string]map[string]any{"USUM72401994": {"deezer": "999"}, "GBBQY0500089": {"deezer": "999", "tidal": "222"}}
+	fk.Stream("tidal", "222", flac(5000), "audio/flac")
+	cfg := cfg16
+	asked := 0
+	cfg.AltISRC = func(_ context.Context, t meta.Track) (string, bool) { asked++; return "GBBQY0500089", true }
+	r, err := DownloadTrack(ctx, c, p, tr, cfg, nil)
+	if err != nil || r.Source != "tidal" || asked != 1 || fk.Hits["/go/v1/free/stream/deezer/999"] != 1 {
+		t.Fatalf("%+v %v asked=%d deezer=%d", r, err, asked, fk.Hits["/go/v1/free/stream/deezer/999"])
+	}
+
+	asked = 0 // found under its own ISRC: no search
+	fk.IDsByISRC["USUM72401994"] = map[string]any{"tidal": "222"}
+	if _, err := DownloadTrack(ctx, c, &placer{dir: t.TempDir()}, tr, cfg, nil); err != nil || asked != 0 {
+		t.Fatalf("%v asked=%d", err, asked)
+	}
+}
