@@ -101,5 +101,12 @@ const sw = read(path.join(__dirname, 'src/components/ui/Switch.svelte'));
 ok('switch name keeps the visible state', /aria-label=\{name \? `\$\{name\}, \$\{label\}` : undefined\}/.test(sw) && !/aria-label=\{name \|\| undefined\}/.test(sw));
 for (const f of fs.readdirSync(path.join(__dirname, 'src/views/Settings'))) ok(`${f}: no {@html}`, !read(path.join(__dirname, 'src/views/Settings', f)).includes('{@html'));
 
+// Discord 2026-12: the lyrics help must say where lyrics go; finish.go embeds them and writes .lrc only beside Opus
+const lyr = rows.find((r) => r.key === 'fetch_lyrics');
+const fin = read(path.join(D, 'internal/job/finish.go'));
+ok('lyrics help says embedded, and .lrc only for Opus', /embed/i.test(lyr.help) && /\.lrc/.test(lyr.help) && /Opus/.test(lyr.help)
+  && rows.some((r) => r.key === 'lyrics_lrc_file' && r.kind === 'switch' && r.area === 'lyrics' && /\.lrc/.test(r.help))
+  && /if \(f\.LyricsFile \|\| !embeds\(path\)\) && \(lyr\.Synced/.test(fin) && /case "\.flac", "\.mp3", "\.m4a", "\.mp4":/.test(fin), lyr.help);
+
 console.log(fail ? `settings: ${fail} of ${n} FAILED` : `settings: ${n}/${n} ok`);
 process.exit(fail ? 1 : 0);

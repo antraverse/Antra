@@ -44,6 +44,7 @@ type Files struct {
 	ArtistImage     bool         // save_artist_image
 	ArtistTemplate  string       // artist_image_template
 	Lyrics          bool         // fetch_lyrics
+	LyricsFile      bool         // lyrics_lrc_file: .lrc/.txt beside formats that embed them too
 	ReplayGain      bool         // replaygain
 	Verify          bool         // verify_audio
 	VerifyThreshold float64      // verify_audio_threshold
@@ -301,7 +302,7 @@ func finish(ctx context.Context, cfg Config, t meta.Track, path, source, label s
 			}
 		}
 	}
-	if !embeds(path) && (lyr.Synced != "" || lyr.Plain != "") {
+	if (f.LyricsFile || !embeds(path)) && (lyr.Synced != "" || lyr.Plain != "") {
 		p, body := stem(path)+".lrc", lyr.Synced
 		if body == "" {
 			p, body = stem(path)+".txt", lyr.Plain

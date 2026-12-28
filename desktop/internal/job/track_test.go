@@ -43,7 +43,7 @@ func (p *placer) Target(_ meta.Track, out naming.Output) (string, string, bool, 
 	}
 	return final, "", false, nil
 }
-func (*placer) Tidy(meta.Track) {}
+func (*placer) Tidy(meta.Track, string) {}
 func (p *placer) Place(_ context.Context, _ meta.Track, part string, out naming.Output) (string, error) {
 	p.placed++
 	final := filepath.Join(p.dir, "t"+out.Ext)
@@ -376,7 +376,7 @@ type tidyPlacer struct {
 	perr   error
 }
 
-func (p *tidyPlacer) Tidy(meta.Track) { p.tidied++ }
+func (p *tidyPlacer) Tidy(meta.Track, string) { p.tidied++ }
 func (p *tidyPlacer) Place(_ context.Context, _ meta.Track, part string, out naming.Output) (string, error) {
 	if p.perr != nil {
 		return p.final, p.perr

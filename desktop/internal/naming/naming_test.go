@@ -271,3 +271,17 @@ func TestTransformVariousArtistsTag(t *testing.T) {
 		t.Errorf("off, real album artist changed: %q", aa)
 	}
 }
+
+// Old Antra's folder template, pasted with a leading "/", backslashes or a trailing "/" and spaces, and
+// Antra-GO's {albumartist}, all keep the artist folder; none may escape the root or make an empty name.
+func TestPastedFolderTemplates(t *testing.T) {
+	tr := meta.Track{Title: "Believer", Artist: "Imagine Dragons", AlbumArtist: "Imagine Dragons", Album: "Evolve", Year: 2017, TrackNumber: 3}
+	for _, f := range []string{"{album_artist}/{year} - {album}/", "/{album_artist}/{year} - {album}/",
+		`\{album_artist}\{year} - {album}\  `, "{albumartist}/{year} - {album}/", "{ALBUM_ARTIST}/{year} - {album}"} {
+		p := Defaults()
+		p.FolderStructureTemplate = f
+		if got := FolderPath(tr, p, Output{Ext: ".flac"}); !reflect.DeepEqual(got, []string{"Imagine Dragons", "2017 - Evolve"}) {
+			t.Errorf("%q -> %q", f, got)
+		}
+	}
+}
