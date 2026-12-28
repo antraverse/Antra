@@ -100,7 +100,7 @@ func TestTidyRemovesOnlyEmptyFolders(t *testing.T) {
 	l := mustOpen(t, opts(root))
 	p := partFor(t, l, tr, ".flac", tiny(t))
 	os.Remove(p)
-	l.Tidy(tr)
+	l.Tidy(tr, ".flac")
 	es, _ := os.ReadDir(root)
 	for _, e := range es {
 		if e.IsDir() {
@@ -111,9 +111,23 @@ func TestTidyRemovesOnlyEmptyFolders(t *testing.T) {
 		t.Fatal("root removed")
 	}
 	p = partFor(t, l, tr, ".flac", tiny(t)) // a folder with a file in it stays
-	l.Tidy(tr)
+	l.Tidy(tr, ".flac")
 	if _, err := os.Stat(p); err != nil {
 		t.Fatal("non-empty folder removed")
+	}
+}
+
+// A folder template with {codec} names one folder per format: Tidy clears the failed download's own folder.
+func TestTidyUsesTheDownloadFormat(t *testing.T) {
+	root := t.TempDir()
+	o := opts(root)
+	o.Naming.FolderStructureTemplate = "{album_artist}/{album} [{codec}]/"
+	l := mustOpen(t, o)
+	p := partFor(t, l, tr, ".m4a", []byte("x"))
+	os.Remove(p)
+	l.Tidy(tr, ".m4a")
+	if es, _ := os.ReadDir(root); len(es) != 0 {
+		t.Fatalf("empty folder left: %s", es[0].Name())
 	}
 }
 

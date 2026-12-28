@@ -53,7 +53,7 @@ func (p *recPlacer) Place(_ context.Context, t meta.Track, part string, out nami
 	final := filepath.Join(p.dir, t.RowID+"t"+out.Ext)
 	return final, os.Rename(part, final)
 }
-func (p *recPlacer) Tidy(meta.Track) {}
+func (p *recPlacer) Tidy(meta.Track, string) {}
 func (p *recPlacer) EnsurePlaylistCopy(_ meta.Track, c string) string {
 	p.calls = append(p.calls, "copy")
 	return c

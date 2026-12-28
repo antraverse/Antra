@@ -76,6 +76,7 @@ type Settings struct {
 	ArtistImageTemplate string   `json:"artist_image_template"`
 
 	FetchLyrics          bool    `json:"fetch_lyrics"`
+	LyricsFile           bool    `json:"lyrics_lrc_file"` // .lrc/.txt beside every format, not only Opus
 	ReplayGain           bool    `json:"replaygain"`
 	VerifyAudio          bool    `json:"verify_audio"`
 	VerifyAudioThreshold float64 `json:"verify_audio_threshold"`
@@ -353,7 +354,7 @@ func (a *App) jobConfigFor(st Settings) (job.Config, string) {
 	files := job.Files{Naming: st.prefs(), Tags: tag.Options{Disabled: disabled, DateFormat: st.DateFormat, ID3v1: st.WriteID3v1},
 		Provenance: st.WriteAntraTags, Version: a.Version(), EmbedSize: st.EmbeddedArtworkSize, EmbedPNG: st.EmbeddedArtworkPNG,
 		JPEGQuality: st.JPEGImageQuality, CoverFile: st.SaveCoverArtSidecar, LocalArtSize: st.LocalArtworkSize,
-		LocalArtFormat: st.LocalArtworkFormat, CoverTemplate: st.CoverImageTemplate, ArtistImage: st.SaveArtistImage, ArtistTemplate: st.ArtistImageTemplate, Lyrics: st.FetchLyrics,
+		LocalArtFormat: st.LocalArtworkFormat, CoverTemplate: st.CoverImageTemplate, ArtistImage: st.SaveArtistImage, ArtistTemplate: st.ArtistImageTemplate, Lyrics: st.FetchLyrics, LyricsFile: st.LyricsFile,
 		ReplayGain: st.ReplayGain, Verify: st.VerifyAudio, VerifyThreshold: st.VerifyAudioThreshold,
 		CUE: st.SidecarCUE, NFO: st.SidecarNFO, JSON: st.SidecarJSON, PlaylistMode: st.PlaylistStorageMode,
 		Prune: st.PlaylistPruneOrphans,
