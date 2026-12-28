@@ -490,3 +490,38 @@ func TestAppleLookupStopsOnServerError(t *testing.T) {
 		t.Fatalf("%d lookups after a 500, want 1", n)
 	}
 }
+
+// A song the storefront cannot stream comes without durationInMillis and contentRating (Oasis "Time Flies...
+// (Remastered)" in us, live 2026-12-28); the iTunes lookup still lists both.
+func TestAppleAlbumUnstreamableSongsGetLengthFromLookup(t *testing.T) {
+	f := newApFake(t)
+	song := func(n int, name string) map[string]any {
+		m := apSong(t, n)
+		at := m["attributes"].(map[string]any)
+		at["name"], at["discNumber"] = name, 1
+		delete(at, "durationInMillis")
+		delete(at, "contentRating")
+		return m
+	}
+	f.handler = func(w http.ResponseWriter, r *http.Request) bool {
+		switch r.URL.Path {
+		case "/v1/catalog/us/albums/1499378108":
+			writeJSON(w, map[string]any{"data": []any{apHead(t, []any{song(1, "Alone Again"), song(2, "Not Too Late")}, "")}})
+		case "/lookup":
+			w.Write(apRead(t, "itunes_album.json"))
+		default:
+			return false
+		}
+		return true
+	}
+	r, err := f.apple().Load(context.Background(), apLink(links.Album, "1499378108", "us"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := r.Tracks[0]; a.DurationMs != 250057 || a.Explicit == nil || !*a.Explicit {
+		t.Fatalf("track 1 not filled: %d %v", a.DurationMs, a.Explicit)
+	}
+	if b := r.Tracks[1]; b.DurationMs != 0 || b.Explicit != nil { // same position, another title: left alone
+		t.Fatalf("track 2 filled from another song: %d %v", b.DurationMs, b.Explicit)
+	}
+}
