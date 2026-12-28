@@ -344,3 +344,19 @@ func TestDoRetriesBody(t *testing.T) {
 		t.Fatalf("%d %v", resp.StatusCode, fk.Hits)
 	}
 }
+
+// A big TIDAL playlist takes the mirror longer than an ordinary answer may take to start (live: a 100-track
+// playlist timed out at 30 s while the gateway waits up to 90 s); link metadata gets the longer wait.
+func TestLinkMetaWaitsLonger(t *testing.T) {
+	defer func(h, m time.Duration) { headerWait, metaWait = h, m }(headerWait, metaWait)
+	headerWait, metaWait = 150*time.Millisecond, 5*time.Second
+	c, fk, _ := activated(t)
+	fk.TidalBody = map[string]any{"playlist/1b418bb8-90a7-4f87-901d-707993838346": map[string]any{"title": "P", "tracks": []any{}}}
+	fk.Slow = 400 * time.Millisecond
+	if _, err := c.TidalMeta(ctx, "playlist", "1b418bb8-90a7-4f87-901d-707993838346"); err != nil {
+		t.Fatalf("slow playlist: %v", err)
+	}
+	if _, err := c.Do(ctx, "GET", "/go/v1/free/me", nil, nil); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("ordinary call kept the short wait? %v", err)
+	}
+}
