@@ -1,0 +1,19 @@
+pkgbase = antra-bin
+	pkgdesc = Desktop music downloader that saves lossless files from streaming links
+	pkgver = @VERSION@
+	pkgrel = 1
+	url = https://github.com/antraverse/Antra
+	arch = x86_64
+	license = LicenseRef-Elastic-2.0
+	depends = fuse2
+	depends = zlib
+	depends = glibc
+	provides = antra
+	conflicts = antra
+	noextract = Antra-Linux-@VERSION@.AppImage
+	options = !strip
+	options = !debug
+	source = Antra-Linux-@VERSION@.AppImage::https://github.com/antraverse/Antra/releases/download/v@VERSION@/Antra-Linux.AppImage
+	sha256sums = @SHA_APPIMAGE@
+
+pkgname = antra-bin
