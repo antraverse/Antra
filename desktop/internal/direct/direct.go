@@ -142,12 +142,16 @@ func getRange(ctx context.Context, c *http.Client, url string, from int64) (*fre
 	}
 	if from > 0 {
 		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", from))
+		if v := freelane.IfRange(ctx); v != "" {
+			req.Header.Set("If-Range", v)
+		}
 	}
 	resp, err := c.Do(req)
 	if err != nil {
 		return nil, err
 	}
-	st := &freelane.Stream{Body: resp.Body, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"), Total: resp.ContentLength}
+	st := &freelane.Stream{Body: resp.Body, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"), Total: resp.ContentLength,
+		Validator: freelane.ValidatorOf(resp.Header)}
 	switch resp.StatusCode {
 	case 200:
 	case 206:

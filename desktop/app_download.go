@@ -373,7 +373,11 @@ func (a *App) jobConfigFor(st Settings) (job.Config, string) {
 		Prune: st.PlaylistPruneOrphans,
 		Post: postcmd.Config{Enabled: st.PostCommandEnabled, Confirmed: st.PostCommandConfirmed, Template: st.PostCommand,
 			Mode: st.PostCommandMode, Timeout: time.Duration(st.PostCommandTimeout) * time.Second}}
-	cfg := job.Config{Format: format.Parse(st.Format), Allow16: st.Allow16, MaxRate: maxRates[st.MaxSampleRate], PreferExplicit: st.PreferExplicit, Strict: st.StrictMatching, FFmpeg: ff, DisabledSources: st.DisabledSources, SourceOrder: st.customOrder(),
+	skip := append([]string{}, st.DisabledSources...)
+	for id := range a.remoteDisabled() { // F6: a source the remote config switches off is skipped in Auto
+		skip = append(skip, id)
+	}
+	cfg := job.Config{Format: format.Parse(st.Format), Allow16: st.Allow16, MaxRate: maxRates[st.MaxSampleRate], PreferExplicit: st.PreferExplicit, Strict: st.StrictMatching, FFmpeg: ff, DisabledSources: skip, SourceOrder: st.customOrder(),
 		Direct: src, Files: files, Root: st.Library, HTTP: meta.Client()}
 	if st.FetchLyrics {
 		cfg.Lyrics = a.lyricsFetcher()

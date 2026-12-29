@@ -46,7 +46,7 @@ func (a *App) SourceHealth() SourceHealth {
 	if hc == nil {
 		hc = http.DefaultClient
 	}
-	h := fetchHealth(a.context(), hc, statusURL)
+	h := fetchHealth(a.context(), hc, a.statusSource())
 	if h.Err == "" {
 		health.at, health.got = a.clock(), h
 	}

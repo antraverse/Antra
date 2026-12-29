@@ -11,9 +11,11 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/anandprtp/Antra/desktop/internal/devicekey"
@@ -34,8 +36,67 @@ var (
 
 // LimitError is a 429 from the gateway.
 type LimitError struct {
-	Kind       string // daily_limit, rate_limited, too_many_devices
+	Kind       string // daily_limit, rate_limited, too_many_devices (the legacy "error" field)
 	RetryAfter time.Duration
+	// B4 (contract_b4.md): what the gateway really meant; "" from a gateway that predates it
+	Code      string // busy, slot_held, paced, daily_limit, ...
+	Service   string
+	Position  int // busy: 1-based place in the wait line
+	Length    int // busy: everyone waiting
+	Ticket    string
+	TicketTTL time.Duration
+	ResetAt   time.Time // daily_limit
+}
+
+// Wait says the answer is "not now, keep the place" (busy, slot_held, paced): retry the same request after
+// RetryAfter, without stepping down the ladder. False for a gateway without B4 codes.
+func (e *LimitError) Wait() bool {
+	return e.Code == "busy" || e.Code == "slot_held" || e.Code == "paced"
+}
+
+// RefusedError is B4's 403 "refused": a policy refusal of this device or account. The client sends nothing
+// more to the free lane until it ends.
+type RefusedError struct{ Until time.Time }
+
+func (e *RefusedError) Error() string {
+	return fmt.Sprintf("free lane: refused until %s", e.Until.Format(time.Kitchen))
+}
+
+// notNow is the B4 body of every "not now" answer (all fields optional).
+type notNow struct {
+	Error      string `json:"error"`
+	Code       string `json:"code"`
+	RetryAfter *int   `json:"retry_after_s"`
+	Service    string `json:"service"`
+	Position   int    `json:"queue_position"`
+	Length     int    `json:"queue_length"`
+	Ticket     string `json:"ticket"`
+	TicketTTL  int    `json:"ticket_ttl_s"`
+	ResetAt    int64  `json:"reset_at"`
+}
+
+var ticketRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+
+func readNotNow(resp *http.Response) notNow {
+	var v notNow
+	json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&v)
+	if v.Ticket == "" {
+		v.Ticket = resp.Header.Get("X-Antra-Ticket")
+	}
+	if !ticketRe.MatchString(v.Ticket) { // opaque, but never more than the contract allows into a header
+		v.Ticket = ""
+	}
+	return v
+}
+
+func retryAfter(resp *http.Response, v notNow) time.Duration {
+	if secs, err := strconv.Atoi(strings.TrimSpace(resp.Header.Get("Retry-After"))); err == nil && secs >= 0 {
+		return time.Duration(secs) * time.Second
+	}
+	if v.RetryAfter != nil && *v.RetryAfter >= 0 {
+		return time.Duration(*v.RetryAfter) * time.Second
+	}
+	return 0
 }
 
 func (e *LimitError) Error() string {
@@ -63,6 +124,8 @@ type Me struct {
 }
 
 type Client struct {
+	refused atomic.Int64 // B4: unix nanoseconds until which the free lane refused this device (0 = not)
+
 	base  string
 	key   *devicekey.Key
 	store *Store
@@ -238,8 +301,13 @@ func mapStatus(resp *http.Response) (*http.Response, error) {
 		return nil, ErrSignedOut
 	case http.StatusTooManyRequests:
 		defer resp.Body.Close()
-		secs, _ := strconv.Atoi(strings.TrimSpace(resp.Header.Get("Retry-After")))
-		return nil, &LimitError{Kind: errKind(resp), RetryAfter: time.Duration(secs) * time.Second}
+		v := readNotNow(resp)
+		le := &LimitError{Kind: v.Error, RetryAfter: retryAfter(resp, v), Code: v.Code, Service: v.Service,
+			Position: v.Position, Length: v.Length, Ticket: v.Ticket, TicketTTL: time.Duration(v.TicketTTL) * time.Second}
+		if v.ResetAt > 0 {
+			le.ResetAt = time.Unix(v.ResetAt, 0)
+		}
+		return nil, le
 	case http.StatusServiceUnavailable:
 		resp.Body.Close()
 		return nil, ErrUnavailable
@@ -320,6 +388,9 @@ func (c *Client) renew(ctx context.Context, stale string) error {
 // Do signs and sends a free-lane request. It renews first when the token expires within 6 h,
 // and maps 401/429/503 to ErrSignedOut/LimitError/ErrUnavailable. The caller closes the body.
 func (c *Client) Do(ctx context.Context, method, pathQS string, body io.Reader, hdr http.Header) (*http.Response, error) {
+	if until := c.refusedUntil(); !until.IsZero() { // B4 "refused": nothing goes to the free lane until it ends
+		return nil, &RefusedError{Until: until}
+	}
 	n := c.fixCount()
 	resp, err := c.do(ctx, method, pathQS, body, hdr)
 	return resp, c.clockHint(err, n)
@@ -404,4 +475,17 @@ func (c *Client) Deactivate(ctx context.Context, deviceID string) error {
 		return c.store.Clear()
 	}
 	return nil
+}
+
+// refuse records a B4 "refused" answer: no free-lane call until d has passed (at least 60 s).
+func (c *Client) refuse(d time.Duration) {
+	c.refused.Store(time.Now().Add(max(d, 60*time.Second)).UnixNano())
+}
+
+func (c *Client) refusedUntil() time.Time {
+	n := c.refused.Load()
+	if n == 0 || time.Now().UnixNano() >= n {
+		return time.Time{}
+	}
+	return time.Unix(0, n)
 }

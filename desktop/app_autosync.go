@@ -154,6 +154,9 @@ func (a *App) runAutoSync(scheduled bool) autosync.Result {
 		res = autosync.Run(a.context(), autosync.Deps{Store: s, Now: a.clock, SignedIn: a.signedInNow,
 			Load: a.loadPlaylist,
 			Enqueue: func(n queue.NewJob) (string, error) {
+				if need, msg := a.updateRequired(); need { // F6 min_app_version
+					return "", errors.New(msg)
+				}
 				q, err := a.queue()
 				if err != nil {
 					return "", err

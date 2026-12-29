@@ -350,6 +350,9 @@ const ErrNoLibrary = "no_library"
 // DownloadSelection downloads the chosen rows of a previewed release, in release order.
 // Row ids not in the release are ignored; none valid is refused.
 func (a *App) DownloadSelection(releaseID string, rowIDs []string) error {
+	if need, msg := a.updateRequired(); need { // F6 min_app_version: new downloads wait for the update
+		return errors.New(msg)
+	}
 	a.prevMu.Lock()
 	r := a.previews[releaseID]
 	var tracks []meta.Track
