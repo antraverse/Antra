@@ -502,3 +502,61 @@ func TestStalledBodyResumes(t *testing.T) {
 		t.Fatal("stalled body was waited on")
 	}
 }
+
+// F5a: a resume asks If-Range with the validator of the bytes already on disk. When the file changed on
+// the server in between, the answer is the whole new file (200), never the new file's tail spliced onto
+// the old head.
+func TestResumeIfRangeChangedFile(t *testing.T) {
+	old, changed := body(600<<10), body(600<<10)
+	copy(changed[8:], "NEWER") // in the head, which a splice would keep from the old file
+	c, fk := gateway(t, old)
+	fk.BreakAfter = len(old) / 3
+	opens := 0
+	op := func(ctx context.Context, from int64) (*freelane.Stream, error) {
+		if opens++; opens == 2 {
+			fk.Stream("deezer", "42", changed, "audio/flac") // replaced while we were cut off
+		}
+		return c.OpenStream(ctx, "deezer", "42", "lossless", from)
+	}
+	p := part(t)
+	if _, err := Fetch(ctx, op, p, onlyFLAC, nil); err != nil {
+		t.Fatal(err)
+	}
+	if sum(t, p) != sha256.Sum256(changed) {
+		t.Fatal("old head and new tail spliced together")
+	}
+	if len(fk.IfRanges) < 2 || fk.IfRanges[0] != "" || fk.IfRanges[1] == "" {
+		t.Fatalf("If-Range per open: %q", fk.IfRanges)
+	}
+	if _, err := os.Stat(p + ".ifr"); err == nil {
+		t.Fatal("validator file left after a finished download")
+	}
+}
+
+// F5a: the same file resumes from the bytes on disk (206), with If-Range, across a new Fetch (an app restart).
+func TestResumeIfRangeSameFileAcrossRuns(t *testing.T) {
+	d := body(600 << 10)
+	c, fk := gateway(t, d)
+	fk.BreakAfter = len(d) / 3
+	p := part(t)
+	cut := func(ctx context.Context, from int64) (*freelane.Stream, error) {
+		st, err := c.OpenStream(ctx, "deezer", "42", "lossless", from)
+		if err == nil && from > 0 {
+			st.Body.Close()
+			return nil, errors.New("offline") // the app quits before any resume
+		}
+		return st, err
+	}
+	Fetch(ctx, cut, p, onlyFLAC, nil)
+	fi, _ := os.Stat(p)
+	if fi == nil || fi.Size() == 0 || fi.Size() >= int64(len(d)) {
+		t.Fatalf("no partial part kept: %v", fi)
+	}
+	fk.IfRanges = nil
+	if _, err := Fetch(ctx, viaClient(c, fk, nil), p, onlyFLAC, nil); err != nil || sum(t, p) != sha256.Sum256(d) {
+		t.Fatalf("%v", err)
+	}
+	if len(fk.IfRanges) != 1 || fk.IfRanges[0] == "" {
+		t.Fatalf("the second run did not resume with If-Range: %q", fk.IfRanges)
+	}
+}

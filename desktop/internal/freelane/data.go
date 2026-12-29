@@ -175,6 +175,32 @@ type Stream struct {
 	ContentType string
 	Total       int64 // whole file size, -1 if unknown
 	Start       int64 // offset Body begins at (0 when the server ignored the Range)
+	Validator   string // strong ETag, else Last-Modified: sent back as If-Range on a resume ("" = none)
+}
+
+type ifRangeKey struct{}
+
+// WithIfRange makes a resume (from > 0) through OpenStream, or any opener that reads IfRange, ask
+// If-Range: v, so a file that changed since the bytes on disk comes back whole (200), never spliced.
+func WithIfRange(ctx context.Context, v string) context.Context {
+	if v == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, ifRangeKey{}, v)
+}
+
+// IfRange is the validator WithIfRange set, or "".
+func IfRange(ctx context.Context) string {
+	v, _ := ctx.Value(ifRangeKey{}).(string)
+	return v
+}
+
+// ValidatorOf picks what If-Range may carry: a strong ETag (a weak one is not allowed), else Last-Modified.
+func ValidatorOf(h http.Header) string {
+	if e := h.Get("ETag"); e != "" && !strings.HasPrefix(e, "W/") {
+		return e
+	}
+	return h.Get("Last-Modified")
 }
 
 // OpenStream starts (or resumes at from) a stream. A 200 reply to a ranged request gives Start 0.
@@ -193,6 +219,9 @@ func (c *Client) OpenStream(ctx context.Context, service, id, quality string, fr
 	var hdr http.Header
 	if from > 0 {
 		hdr = http.Header{"Range": {"bytes=" + strconv.FormatInt(from, 10) + "-"}}
+		if v := IfRange(ctx); v != "" {
+			hdr.Set("If-Range", v)
+		}
 	}
 	resp, err := c.Do(ctx, "GET", p, nil, hdr)
 	if err != nil {
@@ -211,7 +240,8 @@ func (c *Client) OpenStream(ctx context.Context, service, id, quality string, fr
 	default:
 		return nil, statusErr(resp)
 	}
-	st := &Stream{Body: resp.Body, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"), Total: resp.ContentLength}
+	st := &Stream{Body: resp.Body, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"), Total: resp.ContentLength,
+		Validator: ValidatorOf(resp.Header)}
 	if resp.StatusCode == 206 {
 		var a, b, n int64
 		if _, err := fmt.Sscanf(resp.Header.Get("Content-Range"), "bytes %d-%d/%d", &a, &b, &n); err != nil {
