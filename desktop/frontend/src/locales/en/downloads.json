@@ -53,6 +53,8 @@
     "pause": "Pause",
     "resume": "Resume",
     "clear": "Clear finished",
+    "show_all": "Show all tracks",
+    "hide_all": "Hide all tracks",
     "cancel_all": "Cancel all",
     "log": "Log",
     "empty": "Nothing in the queue. Paste a link above to start.",

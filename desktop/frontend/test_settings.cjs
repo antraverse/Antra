@@ -25,7 +25,7 @@ for (const m of struct.matchAll(/^\s*(\w+)\s+[\w\[\].]+\s+`json:"([^",]+)/gm)) f
 const goKeys = Object.values(field2key);
 ok('read the Go struct', goKeys.length > 40, goKeys.length);
 
-const APP = ['theme', 'custom_colours', 'artwork_theme', 'font', 'motion', 'sounds', 'sound_volume'];
+const APP = ['theme', 'custom_colours', 'artwork_theme', 'font', 'motion', 'sounds', 'sound_volume', 'summary_popup', 'tracks_open'];
 const rows = C.CATALOG;
 const goRows = rows.filter((r) => r.kind !== 'app');
 const appRows = rows.filter((r) => r.kind === 'app');

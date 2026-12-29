@@ -154,6 +154,22 @@ const S = (jobs, extra = {}) => ({ paused: false, reason: '', reset_at: null, jo
   // ...except a job still waiting for an orphan decision: its summary is the only place that offers delete/dismiss
   const jobsO = [...jobsS, J('s3', 'done', [], { summary: { Done: 0, Orphans: ['x.mp3'] }, orphan_set: 'o1' })];
   ok('an orphan decision survives an auto close', D.afterClose(['s1', 's2', 's3'], 's1', false, jobsO).join() === 's3');
+  // issue 113: the summary can be switched off; a job that still asks about lost playlist tracks opens anyway
+  ok('summary on: every ended job opens', D.toShow(jobsO.slice(1), true).join() === 's1,s2,s3');
+  ok('summary off: only the orphan decision opens', D.toShow(jobsO.slice(1), false).join() === 's3');
+  ok('summary off, nothing to decide: nothing opens', D.toShow(jobsS, false).length === 0);
+  ok('orphans without a set never count as a decision', !D.needsDecision(J('s4', 'done', [], { summary: { Orphans: ['y.mp3'] } })));
+  // issue 113: Show all / Hide all and the "open by default" preference
+  const jl = [J('l1', 'done', [R('a', 'done')]), J('l2', 'running', [R('b', 'running')]), J('l3', 'queued', [])];
+  ok('own choice wins over the default', D.isOpen({ l1: false }, 'l1', true) === false && D.isOpen({ l1: true }, 'l1', false) === true);
+  ok('no choice follows the default', D.isOpen({}, 'l2', true) === true && D.isOpen({}, 'l2', false) === false);
+  ok('only jobs with rows are listed', D.listed(jl).map((x) => x.id).join() === 'l1,l2');
+  ok('all open by default', D.allOpen(jl, {}, true) && !D.allOpen(jl, {}, false));
+  ok('one closed job means not all open', !D.allOpen(jl, { l2: false }, true));
+  ok('a job without rows never blocks all open', D.allOpen(jl, { l1: true, l2: true, l3: false }, false));
+  const sa = D.setAll(jl, true);
+  ok('show all opens every queued job', Object.keys(sa).join() === 'l1,l2,l3' && Object.values(sa).every((v) => v === true));
+  ok('hide all closes them and drops gone ids', JSON.stringify(D.setAll(jl.slice(0, 1), false)) === '{"l1":false}');
   // orphan delete outcome: honest counts on partial failure, never the raw error
   ok('delete all ok', D.deleteOutcome(3, 3, null).text === 'Deleted 3 files.' && !D.deleteOutcome(3, 3, null).error);
   const part = D.deleteOutcome(5, 0, new Error('2 file(s) could not be removed'));
@@ -268,6 +284,9 @@ const S = (jobs, extra = {}) => ({ paused: false, reason: '', reset_at: null, jo
   ok('with errors the artist is offered too', AP(['spotify:a'], 0, 1).offer === 'spotify:a');
   const dlv = fs.readFileSync(path.join(__dirname, 'src/views/Downloads/Downloads.svelte'), 'utf8');
   ok('Downloads names the skipped lines and keeps the text then', /artist_skipped', \{ count: p\.skipped \}/.test(dlv) && /if \(!p\.skipped\) text = ''/.test(dlv) && /artist_found', \{ count: p\.count \}/.test(dlv));
+  ok('Show all / Hide all sits by Clear finished', /setAll\(\$queue\.jobs, !everyOpen\)/.test(dlv) && dlv.indexOf("downloads.queue.show_all") < dlv.indexOf("downloads.queue.clear'"));
+  ok('every card follows the view open state', /open=\{isOpen\(\$expanded, job\.id, \$tracksOpen\)\}/.test(dlv));
+  ok('a card toggle goes to the view, not local state', /onclick=\{\(\) => ontoggle\(job\.id, !open\)\}/.test(grp) && !/let open = \$state/.test(grp));
   ok('right-click pastes into the link box (v2)', /oncontextmenu=\{pasteHere\}/.test(dlv) && /e\.preventDefault\(\);\r?\n\s*const clip = await ClipboardGetText\(\)/.test(dlv));
   console.log(fail ? `downloads: ${fail} of ${n} FAILED` : `downloads: ${n}/${n} ok`);
   process.exit(fail ? 1 : 0);

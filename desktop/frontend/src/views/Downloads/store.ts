@@ -1,7 +1,8 @@
 // The one download queue store for the app (lives across routes so a job that ends while Settings is open still plays
 // its sound and keeps its summary for later). Real bindings through lib/api; logic in lib/downloads.ts.
-import { writable } from 'svelte/store';
-import { createDownloads, type Job } from '../../lib/downloads';
+import { writable, get } from 'svelte/store';
+import { createDownloads, toShow, type Job } from '../../lib/downloads';
+import { summaryAuto } from '../../lib/queuePrefs';
 import { playJobEnd } from '../../lib/sfx';
 import { getSound, getSoundVol } from '../../lib/palette';
 import {
@@ -19,9 +20,12 @@ export const downloads = createDownloads({
 
 /** Ended jobs whose summary has not been seen yet, oldest first (the view shows the first). */
 export const unseen = writable<string[]>([]);
+/** Track lists the user opened or closed, by job id (kept across routes; a job not in it follows the default). */
+export const expanded = writable<Record<string, boolean>>({});
 
 downloads.onEnd((jobs: Job[]) => {
   // v2 FEAT-13: an end that saved nothing (all skipped, all failed) stays silent
   if (jobs.some((j) => (j.summary?.Done ?? 0) > 0)) playJobEnd(getSound(), getSoundVol()); // C6-R9: once when jobs end (Cancel all ending several in one poll is still one sound), never per track
-  unseen.update((l) => [...l, ...jobs.map((j) => j.id).filter((id) => !l.includes(id))]);
+  const ids = toShow(jobs, get(summaryAuto)); // issue 113: with the summary off, only a job that asks something opens
+  unseen.update((l) => [...l, ...ids.filter((id) => !l.includes(id))]);
 });
