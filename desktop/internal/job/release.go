@@ -30,6 +30,7 @@ type RowEvent struct {
 	Done, Total        int64
 	Notes              []string // problems after saving; the row still counts as done
 	Tried              []string // a failed row: what each source answered, "<service>[:<quality>]: <why>"
+	Wait               *Wait    // B4: the row is waiting in a source's line (nil = not waiting)
 }
 
 // Summary counts rows. DailyLimit counts every track the gateway refused for the daily cap,
@@ -85,6 +86,8 @@ func DownloadRelease(ctx context.Context, c *freelane.Client, p Library, tracks 
 		}
 		ev(RowEvent{RowID: t.RowID, State: "downloading"})
 		prog := func(d, tot int64) { ev(RowEvent{RowID: t.RowID, State: "downloading", Done: d, Total: tot}) }
+		row := t.RowID
+		ctx := WithWaitReport(ctx, func(w Wait) { ev(RowEvent{RowID: row, State: "downloading", Wait: &w}) })
 		res, err := downloadTrack(ctx, c, pl, t, cfg, prog)
 		// A track that failed only because the lane was busy or the connection dropped is tried again (fresh id
 		// lookup, every source) after a pause, as a manual retry would; until now a long run marked it failed.

@@ -683,3 +683,34 @@ func TestMovedPathsStoredAndDismissBlocksAutoPrune(t *testing.T) {
 		t.Fatalf("retry after dismiss may auto-prune: %+v", got)
 	}
 }
+
+// F4/B4: a row waiting in a source's line shows the place and the wait; the next progress clears it;
+// the wait is never saved.
+func TestRowWaitShownThenCleared(t *testing.T) {
+	step, next := make(chan struct{}), make(chan struct{})
+	s := &stub{fn: func(ctx context.Context, w Work, ev func(job.RowEvent)) job.Summary {
+		ev(job.RowEvent{RowID: w.Tracks[0].RowID, State: "downloading", Wait: &job.Wait{Service: "tidal", Position: 3, Length: 9, Seconds: 2}})
+		step <- struct{}{}
+		<-next
+		ev(job.RowEvent{RowID: w.Tracks[0].RowID, State: "downloading", Done: 10, Total: 100})
+		step <- struct{}{}
+		<-next
+		return job.Summary{}
+	}}
+	q, p := open(t, s)
+	q.Add("A", "", "album", tracks("a", 1), true, nil)
+	<-step
+	if w := q.Snapshot().Jobs[0].Rows[0].Wait; w == nil || w.Service != "tidal" || w.Position != 3 || w.Length != 9 || w.Seconds != 2 {
+		t.Fatalf("wait %+v", w)
+	}
+	if b, _ := os.ReadFile(p); strings.Contains(string(b), "position") {
+		t.Fatal("a wait was saved")
+	}
+	next <- struct{}{}
+	<-step
+	if w := q.Snapshot().Jobs[0].Rows[0].Wait; w != nil {
+		t.Fatalf("wait kept after progress: %+v", w)
+	}
+	next <- struct{}{}
+	q.Wait()
+}
