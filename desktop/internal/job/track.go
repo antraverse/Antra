@@ -127,8 +127,7 @@ func (c Config) chain() (steps []format.Step, reasons []string) {
 // own id (a Qobuz or Amazon link): the exact edition the user pasted, as v2 pinned the link's adapter, without
 // trading a 24-bit step for its 16-bit one. Auto mode only.
 func linkFirst(steps []format.Step, t meta.Track) []format.Step {
-	svc := map[bool]string{true: t.Source}[(t.Source == "qobuz" && t.QobuzID != "") || (t.Source == "amazon" && t.AmazonASIN != "") ||
-		(t.Source == "tidal" && t.TidalID != "")]
+	svc := linkService(t)
 	if svc == "" {
 		return steps
 	}
@@ -149,6 +148,29 @@ func linkFirst(steps []format.Step, t meta.Track) []format.Step {
 		out = append(out, s)
 	}
 	return out
+}
+
+// linkService is the gateway service whose own id the link carries, or "".
+func linkService(t meta.Track) string {
+	return map[bool]string{true: t.Source}[(t.Source == "qobuz" && t.QobuzID != "") || (t.Source == "amazon" && t.AmazonASIN != "") ||
+		(t.Source == "tidal" && t.TidalID != "")]
+}
+
+// linkMasters is the masters bestMaster may judge by. The link's step downloads the link's own id, so the report
+// for that service counts only when the ISRC lookup found that same id: another edition sharing the ISRC (the
+// 24/96 original of a 24/192 remaster, GH #91) says nothing about it.
+func linkMasters(t meta.Track, ids freelane.IDs) map[string]freelane.Master {
+	svc := linkService(t)
+	if _, ok := ids.Quality[svc]; !ok || gatewayID(svc, ids) == linkID(svc, t) {
+		return ids.Quality
+	}
+	q := make(map[string]freelane.Master, len(ids.Quality))
+	for k, v := range ids.Quality {
+		if k != svc {
+			q[k] = v
+		}
+	}
+	return q
 }
 
 // bestMaster reorders the 24-bit gateway steps (in their own slots) by the master each source reported: more bits
@@ -452,7 +474,7 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 		for _, s := range steps {
 			if s.Kind == format.Gateway && s.Quality == "hires" {
 				if lookup() == nil {
-					steps = bestMaster(steps, ids.Quality)
+					steps = bestMaster(steps, linkMasters(t, ids))
 				}
 				break
 			}

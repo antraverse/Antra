@@ -611,6 +611,31 @@ func TestBestMaster(t *testing.T) {
 	}
 }
 
+// GH #91: the gateway's Qobuz report is for the Qobuz id its ISRC lookup found. When that is another edition
+// than the link's own (the 24/96 original for a 24/192 remaster), it says nothing about the link: ignore it.
+func TestLinkMasters(t *testing.T) {
+	m := func(b, r int) freelane.Master { return freelane.Master{Bits: b, Rate: r} }
+	q := map[string]freelane.Master{"tidal": m(24, 96000), "qobuz": m(24, 44100)}
+	link := meta.Track{Source: "qobuz", QobuzID: "111"}
+	if got := linkMasters(link, freelane.IDs{Qobuz: "999", Quality: q}); len(got) != 1 || got["tidal"] != q["tidal"] {
+		t.Fatalf("another edition's report kept: %v", got)
+	}
+	if got := linkMasters(link, freelane.IDs{Qobuz: "111", Quality: q}); len(got) != 2 {
+		t.Fatalf("the link's own edition's report dropped: %v", got)
+	}
+	if got := linkMasters(meta.Track{Source: "spotify"}, freelane.IDs{Qobuz: "999", Quality: q}); len(got) != 2 {
+		t.Fatalf("no link id: report should stand: %v", got)
+	}
+	steps := linkFirst(format.Ladder(format.FLAC24, format.Options{Allow16: true}), link)
+	got := bestMaster(steps, linkMasters(link, freelane.IDs{Qobuz: "999", Quality: q}))
+	if got[0].Service != "qobuz" {
+		t.Fatalf("the Qobuz link's own edition lost to a report about another edition: %v", got[:3])
+	}
+	if q["qobuz"] != m(24, 44100) {
+		t.Fatal("the gateway's map was changed")
+	}
+}
+
 func TestAutoDownloadsBestMaster(t *testing.T) {
 	ff := needFF(t)
 	c, fk, lib, _ := libSetup(t)
