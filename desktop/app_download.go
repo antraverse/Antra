@@ -100,12 +100,13 @@ type Settings struct {
 	AutoSyncDays    int      `json:"auto_sync_days"` // bitmask, Mon = bit 0 ... Sun = bit 6 (C7-R7)
 	AppleStorefront string   `json:"apple_storefront"`
 	CheckUpdates    bool     `json:"check_updates"` // in-app updates: check at start and every few hours
+	SoulseekEnabled bool     `json:"soulseek_enabled"` // run Antra's own slskd and use Soulseek as a source (off by default)
 }
 
 // ladderSources are the ids disabled_sources may name.
 var maxRates = map[string]int{"96k": 96000, "48k": 48000}
 
-var ladderSources = []string{"deezer", "tidal", "amazon", "qobuz", "apple", "youtube", "jiosaavn", "netease", "netease_flac"}
+var ladderSources = []string{"deezer", "tidal", "amazon", "qobuz", "apple", "youtube", "jiosaavn", "netease", "netease_flac", "soulseek"}
 
 func defaultSettings() Settings {
 	d := naming.Defaults()
@@ -275,6 +276,9 @@ func (a *App) SetSettings(s Settings) error {
 		os.Remove(tmp)
 		return err
 	}
+	if !s.SoulseekEnabled { // switched off: slskd stops now, not at quit
+		a.stopSoulseek()
+	}
 	return nil
 }
 
@@ -350,6 +354,9 @@ func (a *App) jobConfigFor(st Settings) (job.Config, string) {
 	src := a.directSrc
 	if src == nil {
 		src = map[string]direct.Source{"youtube": direct.NewYouTube(), "jiosaavn": direct.NewJioSaavn(), "netease": direct.NewNetEase()}
+		if st.SoulseekEnabled {
+			src["soulseek"] = a.slsk().src
+		}
 	}
 	disabled := map[string]bool{}
 	for _, id := range st.DisabledTags {

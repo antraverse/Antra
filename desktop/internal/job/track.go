@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -115,7 +116,11 @@ const formatNote = "format not offered"
 // give the format. Custom mode never adds a source the user did not choose.
 func (c Config) chain() (steps []format.Step, reasons []string) {
 	if len(c.SourceOrder) == 0 {
-		return format.Ladder(c.Format, c.ladderOptions()), nil
+		steps = format.Ladder(c.Format, c.ladderOptions())
+		if c.Direct["soulseek"] != nil && !slices.Contains(c.DisabledSources, "soulseek") { // last resort: peers are slow
+			steps = append(steps, format.Step{Kind: format.Direct, Service: "soulseek"})
+		}
+		return steps, nil
 	}
 	steps, missing := format.Custom(c.Format, format.Options{Allow16: c.Allow16}, c.SourceOrder)
 	for _, m := range missing {

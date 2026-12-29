@@ -11,6 +11,7 @@
   import { t } from '../../lib/i18n';
   import Row from '../../components/settings/Row.svelte';
   import SourceOrder from '../../components/settings/SourceOrder.svelte';
+  import Soulseek from '../../components/settings/Soulseek.svelte';
   import Switch from '../../components/ui/Switch.svelte';
   import Icon from '../../components/ui/Icon.svelte';
   import Dialog from '../../components/ui/Dialog.svelte';
@@ -73,6 +74,8 @@
 </script>
 
 <SourceOrder {prefs} {saved} {set} />
+
+<Soulseek {prefs} {saved} {set} />
 
 <div class="jump" data-key="auto_sync_enabled">
   <Row label={row('auto_sync_enabled').label} help={row('auto_sync_enabled').help} saved={saved.auto_sync_enabled}>

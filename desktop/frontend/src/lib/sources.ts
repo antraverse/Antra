@@ -31,6 +31,7 @@ export const SOURCES: Source[] = [
   { id: 'netease', name: 'NetEase Cloud Music', kind: 'direct', best: FLAC(16), also: ['MP3'], links: [], probe: 'NetEase FLAC site' },
   { id: 'youtube', name: 'YouTube Music', kind: 'direct', best: { codec: 'Opus', lossless: false }, also: ['MP3'], links: ALL, probe: 'YouTube Music' },
   { id: 'jiosaavn', name: 'JioSaavn', kind: 'direct', best: { codec: 'MP3', lossless: false }, also: [], links: [], probe: 'JioSaavn' },
+  { id: 'soulseek', name: 'Soulseek', kind: 'direct', best: { codec: 'FLAC', bits: 24, lossless: true }, also: ['MP3 320'], links: [] },
 ];
 
 /** "FLAC · 24-bit / 192 kHz", "ALAC · up to 24-bit", "Opus" */

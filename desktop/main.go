@@ -59,7 +59,7 @@ func (a *App) wire() {
 }
 
 // shutdown ends a running browser login first (the browser is killed, its temp profile removed), then saves the queue.
-func (a *App) shutdown() { a.stopBrowserLogin(); a.closeQueue() }
+func (a *App) shutdown() { a.stopBrowserLogin(); a.closeQueue(); a.stopSoulseek() }
 
 // instanceID names the single-instance lock after the profile folder, so a dev profile can run beside the real one.
 func instanceID(profile string) string {

@@ -171,7 +171,7 @@ func ladder(f Format, o Options) []Step {
 
 // Sources are the services and direct sources a custom source order may name, in the order
 // Settings lists them.
-var Sources = []string{"tidal", "qobuz", "amazon", "deezer", "apple", "netease", "youtube", "jiosaavn"}
+var Sources = []string{"tidal", "qobuz", "amazon", "deezer", "apple", "netease", "youtube", "jiosaavn", "soulseek"}
 
 // Offers says which of Sources can give f in a custom order.
 func Offers(f Format, o Options) []string {
@@ -265,6 +265,8 @@ func sourceSteps(f Format, o Options, src string) []Step {
 		if f == MP3 {
 			return []Step{direct(src)}
 		}
+	case "soulseek": // FLAC from peers (MP3 320 too for an MP3 job); the source ranks 24-bit first
+		return []Step{direct(src)}
 	}
 	return nil
 }
