@@ -62,7 +62,10 @@ var (
 	featRe    = regexp.MustCompile(`(?i)\s*[\(\[]\s*(feat\.?|ft\.?|featuring|with)\s[^\)\]]*[\)\]]`)
 	nonWordRe = regexp.MustCompile(`[^\p{L}\p{N}]+`)
 	trackNoRe = regexp.MustCompile(`^\s*(?:\d{1,2}[-.])?\d{1,3}\s*[-._)\]]?\s+`)
-	unwanted  = []string{"karaoke", "instrumental", "nightcore", "8d audio", "sped up", "slowed", "acapella", "a cappella"}
+	// another edition or version, refused when the word is anywhere in the path (folder names count: a
+	// "Random Access Memories (drumless edition)" folder was picked live) unless the track asks for it
+	unwanted = []string{"karaoke", "instrumental", "instrumentals", "drumless", "nightcore", "8d", "sped up", "slowed",
+		"acapella", "a cappella", "remix", "remixes", "remixed", "live", "acoustic", "demo", "cover", "covers", "tribute", "reverb"}
 )
 
 func words(s string) string {
@@ -244,7 +247,7 @@ func (s *Soulseek) Search(ctx context.Context, t meta.Track, f format.Format) ([
 	if err != nil {
 		return nil, err
 	}
-	want := words(t.Title + " " + t.Version)
+	want := t.Title + " " + t.Version + " " + t.Album
 	var ok []slskFile
 	for _, q := range slskQueries(t) {
 		rs, err := s.collect(ctx, c, q)
@@ -257,10 +260,9 @@ func (s *Soulseek) Search(ctx context.Context, t meta.Track, f format.Format) ([
 				continue
 			}
 			for _, sf := range r.Files {
-				low := words(sf.Filename)
 				bad := !usable(f, sf)
 				for _, u := range unwanted {
-					bad = bad || (strings.Contains(low, u) && !strings.Contains(want, u))
+					bad = bad || (hasWords(sf.Filename, u) && !hasWords(want, u))
 				}
 				x := slskFile{user: r.Username, f: sf, free: r.HasFreeUploadSlot, qlen: r.QueueLength, kbs: r.UploadSpeed / 1024}
 				if bad || seen[x.id()] {
@@ -320,6 +322,7 @@ func (s *Soulseek) collect(ctx context.Context, c *slskd.Client, text string) ([
 		case <-time.After(s.poll / 2):
 		}
 	}
+	c.StopSearch(ctx, id) // slskd saves the responses when the search ends
 	return c.Responses(ctx, id)
 }
 

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/anandprtp/Antra/desktop/internal/direct"
 	"github.com/anandprtp/Antra/desktop/internal/slskd"
@@ -102,6 +103,24 @@ func (a *App) SetSoulseekAccount(user, pass string) error {
 	}
 	a.slsk().mgr.Stop()
 	return nil
+}
+
+// warmSoulseek starts slskd in the background when Soulseek is on, so the install, the login and the
+// minutes the Soulseek server can take to answer lookups after a login pass before a track needs it.
+// Only in the running app (a.ctx): tests and the CLI never start it this way.
+func (a *App) warmSoulseek() {
+	if a.ctx == nil || !a.Settings().SoulseekEnabled {
+		return
+	}
+	go func() {
+		user, pass, err := a.soulseekAccount(true)
+		if err != nil {
+			return
+		}
+		ctx, cancel := context.WithTimeout(a.ctx, 5*time.Minute)
+		defer cancel()
+		a.slsk().mgr.Ensure(ctx, user, pass)
+	}()
 }
 
 // stopSoulseek ends slskd (Soulseek switched off, or the app closing). A no-op when it never ran.
