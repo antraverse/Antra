@@ -8,8 +8,16 @@
 </a>
 
 <p align="center">
-  <strong>Antra builds your lossless music library.</strong><br>
-  Paste a link from Spotify, Apple Music, Tidal, Qobuz, Deezer, Amazon Music, YouTube Music or SoundCloud, search for any artist, album or track, or browse the charts in Discover. Antra finds a lossless copy, tags it, and files it in your music folder.
+  <strong>Your music library, in lossless.</strong><br>
+  Paste a link from the streaming service you use, search for any artist, album or track, or browse the charts in Discover. Antra finds a lossless copy, tags it, and files it in your music folder.
+</p>
+
+<p align="center">
+  <a href="https://github.com/antraverse/Antra/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/antraverse/Antra?label=release"></a>
+  <a href="https://github.com/antraverse/Antra/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/antraverse/Antra/total"></a>
+  <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue">
+  <a href="LICENSE"><img alt="License: Elastic-2.0" src="https://img.shields.io/badge/license-Elastic--2.0-lightgrey"></a>
+  <a href="https://discord.gg/gAJ3QymUta"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -27,14 +35,19 @@
 
 Free for Windows, macOS and Linux. One app, nothing else to install.
 
+Links work from Spotify, Apple Music, TIDAL, Qobuz, Deezer, Amazon Music, YouTube Music and SoundCloud. Antra is an independent project and is not affiliated with or endorsed by any of these services.
+
 ## Download
 
-| Your computer | Download |
-|:--|:--|
-| Windows 10 or 11 | [**Antra.exe**](https://github.com/antraverse/Antra/releases/latest/download/Antra.exe) |
-| Mac with Apple silicon | [**Antra-macOS.dmg**](https://github.com/antraverse/Antra/releases/latest/download/Antra-macOS.dmg) |
-| Mac with Intel | [**Antra-macOS-Intel.dmg**](https://github.com/antraverse/Antra/releases/latest/download/Antra-macOS-Intel.dmg) |
-| Linux | [**Antra-Linux.AppImage**](https://github.com/antraverse/Antra/releases/latest/download/Antra-Linux.AppImage) (needs `webkit2gtk-4.1`)<br>[**Antra-Linux.flatpak**](https://github.com/antraverse/Antra/releases/latest/download/Antra-Linux.flatpak) (nothing else needed) |
+| Your computer | Download | Which file |
+|:--|:--|:--|
+| Windows 10 or 11 (64-bit) | [**Antra.exe**](https://github.com/antraverse/Antra/releases/latest/download/Antra.exe) | One file, no installer. Run it from any folder. |
+| Mac with Apple silicon (M1 and later) | [**Antra-macOS.dmg**](https://github.com/antraverse/Antra/releases/latest/download/Antra-macOS.dmg) | Most Macs from late 2020 on. Not sure? Apple menu → About This Mac: "Chip: Apple M…". |
+| Mac with Intel | [**Antra-macOS-Intel.dmg**](https://github.com/antraverse/Antra/releases/latest/download/Antra-macOS-Intel.dmg) | About This Mac says "Processor: Intel". |
+| Linux (x86-64), any distribution | [**Antra-Linux.flatpak**](https://github.com/antraverse/Antra/releases/latest/download/Antra-Linux.flatpak) | Nothing else needed. Install with `flatpak install --user Antra-Linux.flatpak`. Does not update itself. |
+| Linux (x86-64) with WebKitGTK | [**Antra-Linux.AppImage**](https://github.com/antraverse/Antra/releases/latest/download/Antra-Linux.AppImage) | Needs `webkit2gtk-4.1` (Ubuntu/Debian `libwebkit2gtk-4.1-0`, Fedora `webkit2gtk4.1`, Arch `webkit2gtk-4.1`). Updates itself. |
+
+Every release lists all files and their changes on the [releases page](https://github.com/antraverse/Antra/releases). From 3.0.1 on, `SHA256SUMS.txt` there holds the checksum of every file.
 
 Downloads need a free Antra account. Antra opens your browser to sign you in, so the app never sees your password. A free account has a daily download allowance.
 
@@ -43,17 +56,17 @@ Downloads need a free Antra account. Antra opens your browser to sign you in, so
 
 <br>
 
-Antra is not signed with a paid developer certificate, so your computer warns you the first time. The source code is all in this repository.
+Antra's builds are not code-signed or notarized (that needs a paid developer certificate), so your computer warns you the first time. The source code is all in this repository, and you can compare your download with `SHA256SUMS.txt` on the release page.
 
 **Windows.** If SmartScreen says *Windows protected your PC*, click **More info**, then **Run anyway**.
 
-**macOS.** Drag Antra to Applications and open it. When macOS says it cannot check the app, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. If macOS says the app is damaged, run this once in Terminal:
+**macOS.** Drag Antra to Applications and open it. When macOS says it cannot check the app, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** (on older macOS: right-click Antra in Applications, choose **Open**, then **Open** again). If macOS says the app is damaged, run this once in Terminal:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Antra.app
 ```
 
-**Linux.** Make the AppImage executable (`chmod +x Antra-Linux.AppImage`), or install the Flatpak with `flatpak install --user Antra-Linux.flatpak`.
+**Linux.** Make the AppImage executable (`chmod +x Antra-Linux.AppImage`, or tick *Allow executing file as program* in its properties) and run it. If it does not start, install `webkit2gtk-4.1` or use the Flatpak (`flatpak install --user Antra-Linux.flatpak`).
 
 </details>
 
@@ -99,6 +112,73 @@ The audio analyser draws a spectrogram of any file and tells you whether it is r
   <img src="assets/readme/tools-light.webp" width="100%" alt="The Tools screen: a drop zone for audio files next to two example spectrograms, one real lossless and one made from an MP3 with a flat ceiling near 16 kHz.">
 </picture>
 
+## FAQ
+
+<details>
+<summary><b>Why do I need to sign in?</b></summary>
+
+<br>
+
+Antra downloads through Antra's own servers, and an account lets each person get a fair share of them. Antra opens your browser to sign you in, so the app never sees your password. The sign-in is saved on your computer, so you do it once, and you can sign out at any time.
+
+</details>
+
+<details>
+<summary><b>What are the free limits?</b></summary>
+
+<br>
+
+A free account has a daily download allowance; the app shows what is left and when it resets. Antra downloads one track at a time, and when the free servers are busy you wait your turn in a short queue. The [status page](https://status.anandserver.cfd/) shows which sources work right now and how long the wait is.
+
+</details>
+
+<details>
+<summary><b>What do supporters get?</b></summary>
+
+<br>
+
+Supporters on [Patreon](https://www.patreon.com/cw/AntraVerse) get [Antra-GO](https://github.com/antraverse/Antra-Go): no daily limit, up to four downloads at once, its own server accounts, Dolby Atmos and a full player. See [Antra or Antra-GO?](#antra-or-antra-go) below. Antra itself stays free.
+
+</details>
+
+<details>
+<summary><b>Where do my files go?</b></summary>
+
+<br>
+
+Into the music folder you choose when you first start Antra (you can change it in Settings). By default every album gets an Artist / Year - Album folder:
+
+```text
+Music/                                   ← the folder you chose
+└── Claude Debussy/
+    └── 1905 - La mer/
+        ├── 01 - De l'aube à midi sur la mer.flac
+        ├── 02 - Jeux de vagues.flac
+        └── 03 - Dialogue du vent et de la mer.flac
+```
+
+Covers, tags and lyrics are written into each file. Playlists get their own folder and can be saved as `.m3u` files. You can change every folder and file name in **Settings → Files & names**, for example `{album_artist}/{album}/` or `{artist} - {title}`.
+
+</details>
+
+<details>
+<summary><b>Is it really lossless?</b></summary>
+
+<br>
+
+Each row in the download queue shows the source and the quality it got (for example FLAC 24/96), and Antra never swaps in a lower quality without saying so. To check any file, open **Tools → Audio analyser**: it draws a spectrogram and tells you whether the file is real lossless or was made from a lossy copy such as an MP3.
+
+</details>
+
+<details>
+<summary><b>Something went wrong. How do I report it?</b></summary>
+
+<br>
+
+[Open an issue](https://github.com/antraverse/Antra/issues/new) with your Antra version (**Settings → About**), your system, the link you used and what happened. The app's Log window shows what each source answered, which helps a lot. You can also ask on [Discord](https://discord.gg/gAJ3QymUta) or [Telegram](https://t.me/antraaverse).
+
+</details>
+
 ## Antra or Antra-GO?
 
 [**Antra-GO**](https://github.com/antraverse/Antra-Go) is the app for Antra's supporters. It also plays your lossless and hi-res library, and adds Dolby Atmos and faster downloads. Antra stays free, and it is a good choice if one track at a time is fine for you.
@@ -113,7 +193,7 @@ The audio analyser draws a spectrogram of any file and tells you whether it is r
 | **When it is busy** | A fair queue: you may wait up to about 25 seconds for your turn | No free-lane queue. Expected to stay fast, but not guaranteed |
 | **Status page** | [status.anandserver.cfd](https://status.anandserver.cfd/), Antra-Free tab coming | Same page, Antra-GO tab coming |
 | **Sources and quality** | Lossless and hi-res from the same music services | The same, plus Dolby Atmos and a player to listen before you keep |
-| **Open source** | Yes | No |
+| **Source code** | Source available ([Elastic-2.0](LICENSE)) | Closed |
 
 **Why Antra-GO is faster.** Antra downloads one track at a time, and when the free lane is busy you wait your turn in a short queue. Antra-GO downloads up to four tracks at once, so albums and playlists finish sooner. It is also moving to its own server accounts, apart from the free ones, so a busy free lane does not slow it down; that split is rolling out now.
 
@@ -144,6 +224,10 @@ The licence texts ship with every build and are shown in **Settings → About**.
 ## Licence
 
 Antra is source-available under the [Elastic License 2.0](LICENSE).
+
+## Privacy
+
+Antra has no analytics or tracking. [PRIVACY.md](PRIVACY.md) lists every server the app talks to, what it sends, and what it keeps on your computer.
 
 ## Support Antra
 
