@@ -2,7 +2,7 @@
   // The app's log, live (copied from Antra-GO's LogPanel): polls LogTail every second, only while open. Go redacts every
   // line before it is kept (C6-R11), so nothing here can show a key or token. Save writes the ring through a save dialog.
   import Dialog from '../ui/Dialog.svelte';
-  import { LogTail, LogSave } from '../../lib/api';
+  import { LogTail, LogSave, ReportIssue } from '../../lib/api';
   import { parseTail, mergeLines, saveText, LOG_POLL_MS } from '../../lib/applog';
   import { toast } from '../../lib/toast';
   import { t } from '../../lib/i18n';
@@ -47,6 +47,7 @@
   </div>
   {#snippet actions()}
     <button class="btn quiet" onclick={() => (open = false)}>{t('downloads.log.close')}</button>
+    <button class="btn quiet" onclick={() => void ReportIssue().catch(() => {})}>{t('downloads.log.report')}</button>
     <button class="btn primary" disabled={saving} onclick={() => void save()}>{t('downloads.log.save')}</button>
   {/snippet}
 </Dialog>
