@@ -8,14 +8,14 @@
 </a>
 
 <p align="center">
-  <strong>Antra builds your music library from links.</strong><br>
-  Paste an album, playlist or track from Spotify, Apple Music, Tidal, Qobuz, Deezer, Amazon Music, YouTube Music or SoundCloud. Antra finds a lossless copy, tags it, and files it in your music folder.
+  <strong>Antra builds your lossless music library.</strong><br>
+  Paste a link from Spotify, Apple Music, Tidal, Qobuz, Deezer, Amazon Music, YouTube Music or SoundCloud, search for any artist, album or track, or browse the charts in Discover. Antra finds a lossless copy, tags it, and files it in your music folder.
 </p>
 
 <p align="center">
   <a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
-  <a href="https://github.com/anandprtp/Antra-Go">Antra-GO</a> &nbsp;·&nbsp;
+  <a href="https://github.com/antraverse/Antra-Go">Antra-GO</a> &nbsp;·&nbsp;
   <a href="https://discord.gg/gAJ3QymUta">Discord</a> &nbsp;·&nbsp;
   <a href="https://t.me/antraaverse">Telegram</a>
 </p>
@@ -31,10 +31,10 @@ Free for Windows, macOS and Linux. One app, nothing else to install.
 
 | Your computer | Download |
 |:--|:--|
-| Windows 10 or 11 | [**Antra.exe**](https://github.com/anandprtp/Antra/releases/latest/download/Antra.exe) |
-| Mac with Apple silicon | [**Antra-macOS.dmg**](https://github.com/anandprtp/Antra/releases/latest/download/Antra-macOS.dmg) |
-| Mac with Intel | [**Antra-macOS-Intel.dmg**](https://github.com/anandprtp/Antra/releases/latest/download/Antra-macOS-Intel.dmg) |
-| Linux | [**Antra-Linux.AppImage**](https://github.com/anandprtp/Antra/releases/latest/download/Antra-Linux.AppImage) (needs `webkit2gtk-4.1`)<br>[**Antra-Linux.flatpak**](https://github.com/anandprtp/Antra/releases/latest/download/Antra-Linux.flatpak) (nothing else needed) |
+| Windows 10 or 11 | [**Antra.exe**](https://github.com/antraverse/Antra/releases/latest/download/Antra.exe) |
+| Mac with Apple silicon | [**Antra-macOS.dmg**](https://github.com/antraverse/Antra/releases/latest/download/Antra-macOS.dmg) |
+| Mac with Intel | [**Antra-macOS-Intel.dmg**](https://github.com/antraverse/Antra/releases/latest/download/Antra-macOS-Intel.dmg) |
+| Linux | [**Antra-Linux.AppImage**](https://github.com/antraverse/Antra/releases/latest/download/Antra-Linux.AppImage) (needs `webkit2gtk-4.1`)<br>[**Antra-Linux.flatpak**](https://github.com/antraverse/Antra/releases/latest/download/Antra-Linux.flatpak) (nothing else needed) |
 
 Downloads need a free Antra account. Antra opens your browser to sign you in, so the app never sees your password. A free account has a daily download allowance.
 
@@ -67,6 +67,10 @@ Paste one link or many. Antra shows the cover, every track and its length before
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/preview-dark.webp">
   <img src="assets/readme/preview-light.webp" width="100%" alt="A pasted album link previewed: cover, title, composer, and nine selectable tracks with play buttons and lengths, above a Download now button.">
 </picture>
+
+### Search and discover
+
+No link? Search for an artist, album or track by name, or open **Discover** to browse the top albums by country and genre. Every result opens the same preview, and an artist opens their full discography.
 
 ### Download in the format you want
 
@@ -132,7 +136,7 @@ Get Antra-GO on its [download page](https://go.anandserver.cfd/go/v1/get) once y
 
 Antra runs two helper programs as separate processes. On Windows they are packed inside `Antra.exe`.
 
-- **ffmpeg**: an audio-only FFmpeg build ([FFmpeg-Audio](https://github.com/anandprtp/FFmpeg-Audio)), LGPL 2.1 or later, with LAME (LGPL) and Opus (BSD). The full source and build scripts are in that repository. To use your own build, put it next to Antra or set `ANTRA_FFMPEG`.
+- **ffmpeg**: an audio-only FFmpeg build ([FFmpeg-Audio](https://github.com/antraverse/FFmpeg-Audio)), LGPL 2.1 or later, with LAME (LGPL) and Opus (BSD). The full source and build scripts are in that repository. To use your own build, put it next to Antra or set `ANTRA_FFMPEG`.
 - **fpcalc**: [Chromaprint](https://github.com/acoustid/chromaprint), LGPL 2.1 or later, for the optional audio fingerprint check. Swap it the same way, or set `ANTRA_FPCALC`.
 
 The licence texts ship with every build and are shown in **Settings → About**.
@@ -147,7 +151,13 @@ Antra takes real time to build and keep running. If it is useful to you, you can
 
 ## Contributing
 
-I am not looking for contributions at the moment, and pull requests may not be merged. If you find a bug or have an idea, [open an issue](https://github.com/anandprtp/Antra/issues) and I will look at it when I can.
+Contributions are welcome: bug reports, fixes, features and docs. Read the **[contributing guide](CONTRIBUTING.md)** before you start. It covers how to set up the app, run the tests, and send a pull request.
+
+- **Found a bug?** [Open an issue](https://github.com/antraverse/Antra/issues/new) with your Antra version, your system, the link you used and what happened.
+- **Have an idea?** Open an issue first, so we can agree on it before you write the code.
+- **Want to help?** Look for issues labelled [`good first issue`](https://github.com/antraverse/Antra/labels/good%20first%20issue) or [`help wanted`](https://github.com/antraverse/Antra/labels/help%20wanted), or ask on [Discord](https://discord.gg/gAJ3QymUta).
+
+Every merged contribution is credited in the release notes.
 
 ## Disclaimer
 
@@ -169,5 +179,5 @@ Album covers in the screenshots are public-domain works from [The Metropolitan M
 <br>
 
 <p align="center">
-  <sub>Made by <a href="https://github.com/anandprtp">Hoshiyaar Singh</a> · <a href="https://github.com/anandprtp/Antra/issues">Report an issue</a> · <a href="https://discord.gg/gAJ3QymUta">Discord</a> · <a href="https://t.me/antraaverse">Telegram</a></sub>
+  <sub>Made by <a href="https://github.com/antraverse">Hoshiyaar Singh</a> · <a href="https://github.com/antraverse/Antra/issues">Report an issue</a> · <a href="https://discord.gg/gAJ3QymUta">Discord</a> · <a href="https://t.me/antraaverse">Telegram</a></sub>
 </p>
