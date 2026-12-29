@@ -173,8 +173,8 @@ type Stream struct {
 	Body        io.ReadCloser
 	Status      int
 	ContentType string
-	Total       int64 // whole file size, -1 if unknown
-	Start       int64 // offset Body begins at (0 when the server ignored the Range)
+	Total       int64  // whole file size, -1 if unknown
+	Start       int64  // offset Body begins at (0 when the server ignored the Range)
 	Validator   string // strong ETag, else Last-Modified: sent back as If-Range on a resume ("" = none)
 }
 
