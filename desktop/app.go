@@ -54,6 +54,7 @@ func (a *App) startup(ctx context.Context) {
 	a.useSpotifyGuess()
 	a.startAutoSyncTicker(ctx)
 	a.startUpdates(ctx)
+	a.startRemoteConfig(ctx)
 	go browserlogin.SweepStale(os.TempDir()) // sign-in profiles left by a quit mid login (no login runs yet)
 	a.warmSoulseek()
 }

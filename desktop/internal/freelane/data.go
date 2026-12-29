@@ -173,8 +173,45 @@ type Stream struct {
 	Body        io.ReadCloser
 	Status      int
 	ContentType string
-	Total       int64 // whole file size, -1 if unknown
-	Start       int64 // offset Body begins at (0 when the server ignored the Range)
+	Total       int64  // whole file size, -1 if unknown
+	Start       int64  // offset Body begins at (0 when the server ignored the Range)
+	Validator   string // strong ETag, else Last-Modified: sent back as If-Range on a resume ("" = none)
+}
+
+type ifRangeKey struct{}
+
+// WithIfRange makes a resume (from > 0) through OpenStream, or any opener that reads IfRange, ask
+// If-Range: v, so a file that changed since the bytes on disk comes back whole (200), never spliced.
+func WithIfRange(ctx context.Context, v string) context.Context {
+	if v == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, ifRangeKey{}, v)
+}
+
+type ticketKey struct{}
+
+// WithTicket makes OpenStream send X-Antra-Ticket: t (B4: "new" on a track's first try, then the ticket a busy
+// answer gave, to keep the place in the wait line). "" sends none: today's queue behaviour.
+func WithTicket(ctx context.Context, t string) context.Context {
+	if t == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, ticketKey{}, t)
+}
+
+// IfRange is the validator WithIfRange set, or "".
+func IfRange(ctx context.Context) string {
+	v, _ := ctx.Value(ifRangeKey{}).(string)
+	return v
+}
+
+// ValidatorOf picks what If-Range may carry: a strong ETag (a weak one is not allowed), else Last-Modified.
+func ValidatorOf(h http.Header) string {
+	if e := h.Get("ETag"); e != "" && !strings.HasPrefix(e, "W/") {
+		return e
+	}
+	return h.Get("Last-Modified")
 }
 
 // OpenStream starts (or resumes at from) a stream. A 200 reply to a ranged request gives Start 0.
@@ -190,9 +227,15 @@ func (c *Client) OpenStream(ctx context.Context, service, id, quality string, fr
 	if quality != "" {
 		p += "?" + url.Values{"quality": {quality}}.Encode()
 	}
-	var hdr http.Header
+	hdr := http.Header{}
+	if t, _ := ctx.Value(ticketKey{}).(string); t != "" {
+		hdr.Set("X-Antra-Ticket", t)
+	}
 	if from > 0 {
-		hdr = http.Header{"Range": {"bytes=" + strconv.FormatInt(from, 10) + "-"}}
+		hdr.Set("Range", "bytes="+strconv.FormatInt(from, 10)+"-")
+		if v := IfRange(ctx); v != "" {
+			hdr.Set("If-Range", v)
+		}
 	}
 	resp, err := c.Do(ctx, "GET", p, nil, hdr)
 	if err != nil {
@@ -208,10 +251,18 @@ func (c *Client) OpenStream(ctx context.Context, service, id, quality string, fr
 		var size int64
 		fmt.Sscanf(resp.Header.Get("Content-Range"), "bytes */%d", &size)
 		return nil, &BadRangeError{Size: size}
+	case 403:
+		defer resp.Body.Close()
+		if v := readNotNow(resp); v.Code == "refused" {
+			c.refuse(retryAfter(resp, v))
+			return nil, &RefusedError{Until: c.refusedUntil()}
+		}
+		return nil, fmt.Errorf("free lane: HTTP 403")
 	default:
 		return nil, statusErr(resp)
 	}
-	st := &Stream{Body: resp.Body, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"), Total: resp.ContentLength}
+	st := &Stream{Body: resp.Body, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"), Total: resp.ContentLength,
+		Validator: ValidatorOf(resp.Header)}
 	if resp.StatusCode == 206 {
 		var a, b, n int64
 		if _, err := fmt.Sscanf(resp.Header.Get("Content-Range"), "bytes %d-%d/%d", &a, &b, &n); err != nil {

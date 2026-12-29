@@ -120,7 +120,7 @@ func (a *App) acct() (*accountState, error) {
 		if err != nil {
 			return nil, err
 		}
-		if a.acc, err = newAccountState(gatewayURL, filepath.Join(cfg, profile)); err != nil {
+		if a.acc, err = newAccountState(a.gatewayBase(), filepath.Join(cfg, profile)); err != nil {
 			return nil, err
 		}
 	}

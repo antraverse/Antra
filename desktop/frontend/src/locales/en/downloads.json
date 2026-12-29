@@ -144,7 +144,9 @@
   "rate": {
     "of": "{a} of {b}",
     "speed": "{a}/s",
-    "left": "{s} left"
+    "left": "{s} left",
+    "wait_place": "Waiting for {service}, #{pos} of {len} in line · next try in {s}",
+    "wait": "Waiting for {service} · next try in {s}"
   },
   "summary": {
     "title": "{name} finished",
@@ -196,5 +198,12 @@
     "file_big": "That file is too large.",
     "file_empty": "No tracks were found in that file.",
     "other": "Couldn't open this link. Check the connection and try again."
+  },
+  "remote": {
+    "update_required": "Update Antra to keep downloading. {msg}",
+    "update_soft": "Antra {version} is out. {msg}",
+    "update": "Update",
+    "dismiss": "Dismiss",
+    "more": "More"
   }
 }

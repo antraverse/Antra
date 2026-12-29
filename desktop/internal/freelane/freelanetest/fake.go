@@ -5,6 +5,7 @@ package freelanetest
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -65,6 +66,9 @@ type Server struct {
 	BreakAlways bool                      // BreakAfter applies to every stream, not just the next
 	BreakAfter  int                       // close the next stream connection after N body bytes (once)
 	IgnoreRange bool                      // answer 200 with the whole body to a Range request
+	IfRanges    []string                  // the If-Range header of each stream request ("" = none)
+	Tickets     []string                  // the X-Antra-Ticket header of each stream request ("" = none)
+	NotNow      map[string][]NotNow       // "<service>/<id>" -> B4 answers for its next stream requests, in order
 	NotFound    map[string]bool           // service -> 404
 	TidalBody   map[string]any            // "<kind>/<id>" -> answer of /tidal/<kind>/<id> (missing = 404)
 	QobuzBody   map[string]any            // "<kind>/<id>" -> answer of /qobuz/<kind>/<id> (missing = 404)
@@ -75,6 +79,13 @@ type Server struct {
 	streams map[string]streamBody
 	seen    map[string]bool // tracks already counted today
 	open    int
+}
+
+// NotNow is one scripted B4 "not now" answer (contract_b4.md): Status and the JSON body; the Retry-After
+// header is set from the body's retry_after_s.
+type NotNow struct {
+	Status int
+	Body   map[string]any
 }
 
 type streamBody struct {
@@ -353,6 +364,15 @@ func str(v any) string { s, _ := v.(string); return s }
 // that only grows on 2xx and once per track. It runs without the lock while writing the body.
 func (s *Server) stream(w http.ResponseWriter, r *http.Request, key string, release func()) {
 	service, id, _ := strings.Cut(key, "/")
+	s.Tickets = append(s.Tickets, r.Header.Get("X-Antra-Ticket"))
+	if q := s.NotNow[strings.SplitN(key, "?", 2)[0]]; len(q) > 0 {
+		s.NotNow[strings.SplitN(key, "?", 2)[0]] = q[1:]
+		if ra, ok := q[0].Body["retry_after_s"]; ok {
+			w.Header().Set("Retry-After", fmt.Sprint(ra))
+		}
+		reply(w, q[0].Status, q[0].Body)
+		return
+	}
 	rng := r.Header.Get("Range")
 	if !validStream(service, id, r.URL.Query().Get("quality")) || (rng != "" && !rangeRe.MatchString(rng)) {
 		errReply(w, 400, "bad_request", 0)
@@ -376,6 +396,12 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request, key string, rele
 	h := w.Header()
 	h.Set("Content-Type", sb.ct)
 	h.Set("Accept-Ranges", "bytes")
+	etag := fmt.Sprintf(`"%x"`, sha256.Sum256(body))
+	h.Set("ETag", etag)
+	s.IfRanges = append(s.IfRanges, r.Header.Get("If-Range"))
+	if ir := r.Header.Get("If-Range"); ir != "" && ir != etag { // RFC 9110 13.1.5: the file changed, send all of it
+		rng = ""
+	}
 	if rng != "" && !s.IgnoreRange {
 		m := rangeRe.FindStringSubmatch(rng)
 		from, to := 0, len(body)-1
