@@ -46,8 +46,8 @@ func TestCustomImpossibleFormat(t *testing.T) {
 }
 
 func TestCustomIgnoresDisabledAndUnknown(t *testing.T) {
-	steps, missing := Custom(MP3, Options{Disabled: map[string]bool{"youtube": true}}, []string{"youtube", "soulseek"})
-	if !reflect.DeepEqual(labels(steps), []string{"youtube:"}) || !reflect.DeepEqual(missing, []string{"soulseek"}) {
+	steps, missing := Custom(MP3, Options{Disabled: map[string]bool{"youtube": true}}, []string{"youtube", "napster"})
+	if !reflect.DeepEqual(labels(steps), []string{"youtube:"}) || !reflect.DeepEqual(missing, []string{"napster"}) {
 		t.Fatalf("steps %v missing %v", labels(steps), missing)
 	}
 }
@@ -91,7 +91,7 @@ func TestSourceMatrix(t *testing.T) {
 	if got := labels(sourceSteps(FLAC24, Options{Allow16: true}, "tidal")); !reflect.DeepEqual(got, []string{"tidal:hires", "tidal:lossless"}) {
 		t.Errorf("flac24+16 tidal: %v", got)
 	}
-	if len(sourceSteps(FLAC, Options{}, "soulseek")) != 0 {
+	if len(sourceSteps(FLAC, Options{}, "napster")) != 0 {
 		t.Fatal("an unknown source has steps")
 	}
 }
@@ -122,11 +122,11 @@ func contains(l []string, v string) bool {
 
 func TestOffers(t *testing.T) {
 	cases := map[Format][]string{
-		FLAC:   {"tidal", "qobuz", "amazon", "deezer", "apple", "netease"},
-		FLAC24: {"tidal", "qobuz", "amazon", "apple"},
-		ALAC:   {"tidal", "qobuz", "amazon", "deezer", "apple", "netease"},
-		MP3:    {"tidal", "qobuz", "amazon", "deezer", "apple", "netease", "youtube", "jiosaavn"},
-		Opus:   {"tidal", "qobuz", "amazon", "deezer", "apple", "netease", "youtube"},
+		FLAC:   {"tidal", "qobuz", "amazon", "deezer", "apple", "netease", "soulseek"},
+		FLAC24: {"tidal", "qobuz", "amazon", "apple", "soulseek"},
+		ALAC:   {"tidal", "qobuz", "amazon", "deezer", "apple", "netease", "soulseek"},
+		MP3:    {"tidal", "qobuz", "amazon", "deezer", "apple", "netease", "youtube", "jiosaavn", "soulseek"},
+		Opus:   {"tidal", "qobuz", "amazon", "deezer", "apple", "netease", "youtube", "soulseek"},
 	}
 	for f, want := range cases {
 		if got := Offers(f, Options{}); !reflect.DeepEqual(got, want) {

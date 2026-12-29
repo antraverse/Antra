@@ -15,7 +15,7 @@ func TestSourceModeNormalize(t *testing.T) {
 		{`{}`, "auto", []string{}},
 		{`{"source_mode":"custom","source_order":["Amazon","tidal","amazon","qobuz","netease_flac"]}`, "custom", []string{"amazon", "tidal", "qobuz"}},
 		{`{"source_mode":"custom","source_order":[]}`, "auto", []string{}},                // empty chain guard
-		{`{"source_mode":"custom","source_order":["soulseek"]}`, "auto", []string{}},      // nothing known left
+		{`{"source_mode":"custom","source_order":["napster"]}`, "auto", []string{}},       // nothing known left
 		{`{"source_mode":"weird","source_order":["deezer"]}`, "auto", []string{"deezer"}}, // the order is kept for later
 		{`{"source_mode":"custom","source_order":"deezer"}`, "auto", []string{}},          // wrong type
 	}

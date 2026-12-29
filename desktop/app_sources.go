@@ -34,6 +34,9 @@ func (s Settings) customOrder() []string {
 // SourcesFor lists the sources that can give fmt (Settings greys out the others).
 func (a *App) SourcesFor(fmt string, allow16 bool) []string {
 	out := format.Offers(format.Parse(fmt), format.Options{Allow16: allow16})
+	if !a.Settings().SoulseekEnabled { // greyed out until switched on under Sources & sync
+		out = slices.DeleteFunc(out, func(id string) bool { return id == "soulseek" })
+	}
 	if out == nil {
 		out = []string{}
 	}

@@ -91,5 +91,22 @@
   "import_button": "Import…",
   "report": "Report an issue",
   "report_help": "Opens a new GitHub issue with the app version, your system and the last log lines filled in. Keys, tokens, emails and your home folder are taken out. Nothing is sent until you submit it.",
-  "report_button": "Report on GitHub…"
+  "report_button": "Report on GitHub…",
+  "slsk_account": "Soulseek account",
+  "slsk_account_help": "Leave both empty and Antra makes an account for you. Use your own to keep its privileges.",
+  "slsk_user": "User name",
+  "slsk_pass": "Password",
+  "slsk_save": "Save account",
+  "slsk_saved": "Soulseek account saved",
+  "slsk_save_failed": "Could not save the account: {why}",
+  "slsk_state": "Status",
+  "slsk_off": "Off",
+  "slsk_idle": "Starts with the first track no other source has",
+  "slsk_installing": "Downloading slskd…",
+  "slsk_starting": "Starting slskd…",
+  "slsk_connecting": "Logging in to Soulseek…",
+  "slsk_ready": "Connected as {user}",
+  "slsk_error": "{detail}",
+  "slsk_web": "Open slskd",
+  "slsk_web_help": "Sign in as {user} with {pass} to watch transfers."
 }
