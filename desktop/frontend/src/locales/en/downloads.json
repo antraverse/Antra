@@ -184,7 +184,8 @@
     "empty": "Nothing logged yet.",
     "save": "Save as text",
     "close": "Close",
-    "saved": "Log saved as {name}."
+    "saved": "Log saved as {name}.",
+    "report": "Report an issue"
   },
   "link": {
     "cancelled": "Cancelled.",

@@ -27,6 +27,7 @@ ok('a path is reduced to its name', M.saveText(['C:', 'Users', 'x', 'antra-log.t
 const panel = fs.readFileSync(path.join(__dirname, 'src/components/downloads/LogPanel.svelte'), 'utf8');
 ok('the panel polls only while open', /if \(!open\) return;/.test(panel) && /live = false/.test(panel));
 ok('the panel has Save', /LogSave/.test(panel) && /downloads\.log\.save/.test(panel));
+ok('the panel and About can report an issue', /ReportIssue\(\)/.test(panel) && /ReportIssue\(\)/.test(fs.readFileSync(path.join(__dirname, 'src/views/Settings/About.svelte'), 'utf8')));
 ok('the panel never shows raw markup', !/\{@html/.test(panel));
 
 console.log(fail ? `applog: ${fail} of ${n} FAILED` : `applog: ${n}/${n} ok`);

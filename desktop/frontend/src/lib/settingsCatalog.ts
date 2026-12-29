@@ -58,6 +58,7 @@ export const TOKENS = ['artist', 'album_artist', 'album', 'title', 'track', 'dis
 
 const LABELS: Record<string, string> = {
   flac: 'FLAC (best available)', flac24: 'FLAC 24-bit', flac16: 'FLAC 16-bit', alac: 'ALAC (best available)', alac24: 'ALAC 24-bit', alac16: 'ALAC 16-bit', aac: 'AAC', opus: 'Opus', mp3: 'MP3',
+  original: 'As the source', '96k': '96 kHz', '48k': '48 kHz',
   smart_dedup: 'Smart dedupe', full_albums: 'Full albums',
   skip: 'Skip it', overwrite: 'Overwrite', append_counter: 'Keep both', tag_only: 'Update tags only',
   album: 'Album folder', file: 'Just the file',
@@ -80,6 +81,7 @@ export const CATALOG: SettingRow[] = [
   // Download
   { key: 'format', area: 'download', label: 'Format', kind: 'select', values: ['flac', 'flac24', 'flac16', 'alac', 'alac24', 'alac16', 'aac', 'opus', 'mp3'], help: 'What each track is saved as.' },
   { key: 'allow_16bit_fallback', area: 'download', label: 'Allow 16-bit', kind: 'switch', help: 'When 24-bit is asked for but only 16-bit exists, keep the 16-bit copy.' },
+  { key: 'max_sample_rate', area: 'download', label: 'Highest sample rate', kind: 'segmented', values: ['original', '96k', '48k'], help: 'Lossless files above this rate are resampled down within their family (176.4 kHz to 88.2 kHz, 192 kHz to 96 kHz). The bit depth is kept.' },
   { key: 'prefer_explicit', area: 'download', label: 'Prefer explicit versions', kind: 'switch', help: 'Pick the explicit version when both exist.' },
   { key: 'strict_matching', area: 'download', label: 'Strict matching', kind: 'switch', help: 'Skip a track rather than take a close match.' },
   // Files & names

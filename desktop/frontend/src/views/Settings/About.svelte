@@ -2,7 +2,7 @@
   // Settings > About: version, whether FFmpeg was found, and the licences of what ships in the window.
   import { onMount } from 'svelte';
   import { t } from '../../lib/i18n';
-  import { Version, FFmpegFound } from '../../lib/api';
+  import { Version, FFmpegFound, ReportIssue } from '../../lib/api';
   import Row from '../../components/settings/Row.svelte';
   import ImportPrompt from '../../components/import/ImportPrompt.svelte';
   import Switch from '../../components/ui/Switch.svelte';
@@ -72,6 +72,11 @@
   </Row>
 </div>
 <ImportPrompt bind:open={importOpen} ondone={onimported} />
+<div data-key="report">
+  <Row label={t('settings.report')} help={t('settings.report_help')}>
+    <button class="btn imp" onclick={() => void ReportIssue().catch(() => {})}>{t('settings.report_button')}</button>
+  </Row>
+</div>
 <div data-key="licences">
   <Row label={t('settings.licences')}>
     <dl class="t-14">{#each LICENCES as [name, lic, file] (name)}<dt>{name}</dt><dd class="ink-2">{#if file}<details ontoggle={(e) => (e.currentTarget as HTMLDetailsElement).open && loadText(file)}><summary>{lic}</summary><pre class="t-12 lic">{texts[file] ?? ''}</pre></details>{:else}{lic}{/if}</dd>{/each}</dl>
