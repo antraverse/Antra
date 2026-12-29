@@ -18,9 +18,10 @@ const by = (id) => S.SOURCES.find((s) => s.id === id);
 // the list is Settings' list (lib/sourceOrder CUSTOM_SOURCES = Go's format.Sources)
 const order = src('lib/sourceOrder.ts').match(/CUSTOM_SOURCES = \[([^\]]+)\]/)[1].match(/'(\w+)'/g).map((x) => x.slice(1, -1));
 ok('every Settings source is listed once, in Settings order', JSON.stringify(S.SOURCES.map((s) => s.id)) === JSON.stringify(order), S.SOURCES.map((s) => s.id));
+ok('Soulseek runs on this computer: no web probe', !by('soulseek').probe);
 ok('gateway sources are the five the gateway serves', JSON.stringify(S.SOURCES.filter((s) => s.kind === 'gateway').map((s) => s.id)) === '["tidal","qobuz","amazon","deezer","apple"]');
 const goStatus = fs.readFileSync(path.join(__dirname, '../app_status.go'), 'utf8');
-ok('direct probe labels match Go directHosts', S.SOURCES.filter((s) => s.kind === 'direct').every((s) => s.probe && goStatus.includes(`Label: "${s.probe}"`)));
+ok('direct probe labels match Go directHosts', S.SOURCES.filter((s) => s.kind === 'direct' && s.id !== 'soulseek').every((s) => s.probe && goStatus.includes(`Label: "${s.probe}"`)));
 
 // quality text
 ok('hi-res text', S.qualityText(by('qobuz').best) === 'FLAC · 24-bit / 192 kHz', S.qualityText(by('qobuz').best));

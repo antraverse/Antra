@@ -284,7 +284,7 @@ func orderFrom(cfg map[string]any) []string {
 		if a, ok := alias[s]; ok {
 			s = a
 		}
-		if slices.Contains(format.Sources, s) && !slices.Contains(order, s) {
+		if s != "soulseek" && slices.Contains(format.Sources, s) && !slices.Contains(order, s) { // v3 Soulseek is opt-in in Settings
 			order = append(order, s)
 		}
 	}
