@@ -1,0 +1,28 @@
+{
+    "version": "@VERSION@",
+    "description": "Desktop music downloader that saves lossless files from streaming links.",
+    "homepage": "https://github.com/antraverse/Antra",
+    "license": "Elastic-2.0",
+    "notes": "Antra keeps its settings in %APPDATA%\\Antra. Update with 'scoop update antra'; the in-app updater is not needed.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/antraverse/Antra/releases/download/v@VERSION@/Antra.exe",
+            "hash": "@SHA_EXE@"
+        }
+    },
+    "bin": [["Antra.exe", "antra"]],
+    "shortcuts": [["Antra.exe", "Antra"]],
+    "checkver": {
+        "github": "https://github.com/antraverse/Antra"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/antraverse/Antra/releases/download/v$version/Antra.exe",
+                "hash": {
+                    "url": "https://github.com/antraverse/Antra/releases/download/v$version/SHA256SUMS.txt"
+                }
+            }
+        }
+    }
+}

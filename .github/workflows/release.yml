@@ -454,3 +454,27 @@ jobs:
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # packaging/manifests/SUBMIT.md: winget, Scoop, Homebrew cask and AUR manifests for this tag, rendered
+  # from the SHA256SUMS.txt the release job uploaded. Stable tags only; the owner submits them by hand.
+  manifests:
+    name: Package manager manifests
+    needs: release
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/') || github.event.inputs.tag != ''
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render and upload manifests.zip
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -eu
+          V="${TAG#v}"
+          if [[ "$V" == *-* ]]; then echo "pre-release $TAG: no manifests"; exit 0; fi
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS.txt -D /tmp/sums
+          DATE=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json publishedAt -q .publishedAt | cut -c1-10)
+          bash packaging/manifests/render.sh "$V" /tmp/sums/SHA256SUMS.txt /tmp/manifests "$DATE"
+          python3 -c "import json,sys; json.load(open(sys.argv[1]))" /tmp/manifests/scoop/antra.json
+          (cd /tmp/manifests && zip -r "$GITHUB_WORKSPACE/manifests.zip" .)
+          gh release upload "$TAG" manifests.zip -R "$GITHUB_REPOSITORY" --clobber

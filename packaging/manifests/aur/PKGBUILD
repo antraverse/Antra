@@ -1,0 +1,30 @@
+# Maintainer: Antraverse <https://github.com/antraverse>
+pkgname=antra-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Desktop music downloader that saves lossless files from streaming links"
+arch=('x86_64')
+url="https://github.com/antraverse/Antra"
+license=('LicenseRef-Elastic-2.0')
+depends=('fuse2' 'zlib' 'glibc')
+provides=('antra')
+conflicts=('antra')
+options=('!strip' '!debug')
+noextract=("Antra-Linux-${pkgver}.AppImage")
+source=("Antra-Linux-${pkgver}.AppImage::https://github.com/antraverse/Antra/releases/download/v${pkgver}/Antra-Linux.AppImage")
+sha256sums=('@SHA_APPIMAGE@')
+
+prepare() {
+  chmod +x "Antra-Linux-${pkgver}.AppImage"
+  "./Antra-Linux-${pkgver}.AppImage" --appimage-extract Antra.png >/dev/null
+}
+
+package() {
+  install -Dm755 "Antra-Linux-${pkgver}.AppImage" "${pkgdir}/opt/antra/Antra.AppImage"
+  install -dm755 "${pkgdir}/usr/bin"
+  ln -s /opt/antra/Antra.AppImage "${pkgdir}/usr/bin/antra"
+  install -Dm644 squashfs-root/Antra.png "${pkgdir}/usr/share/icons/hicolor/512x512/apps/antra.png"
+  install -dm755 "${pkgdir}/usr/share/applications"
+  printf '[Desktop Entry]\nName=Antra\nExec=antra\nIcon=antra\nType=Application\nCategories=AudioVideo;Audio;\nComment=Lossless music library downloader\n' \
+    > "${pkgdir}/usr/share/applications/antra.desktop"
+}

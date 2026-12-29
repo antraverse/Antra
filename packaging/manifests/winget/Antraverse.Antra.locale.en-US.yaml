@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+PackageIdentifier: Antraverse.Antra
+PackageVersion: @VERSION@
+PackageLocale: en-US
+Publisher: Antraverse
+PublisherUrl: https://github.com/antraverse
+PublisherSupportUrl: https://github.com/antraverse/Antra/issues
+PackageName: Antra
+PackageUrl: https://github.com/antraverse/Antra
+License: Elastic-2.0
+LicenseUrl: https://github.com/antraverse/Antra/blob/main/LICENSE
+ShortDescription: Desktop music downloader that saves lossless files from streaming links.
+Description: Paste a Spotify, Apple Music, Amazon, Tidal, Qobuz, Deezer or YouTube Music link and Antra saves lossless files with tags, covers and lyrics.
+Moniker: antra
+Tags:
+  - music
+  - flac
+  - lossless
+  - downloader
+ReleaseNotesUrl: https://github.com/antraverse/Antra/releases/tag/v@VERSION@
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

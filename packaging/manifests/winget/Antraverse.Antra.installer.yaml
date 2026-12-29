@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+PackageIdentifier: Antraverse.Antra
+PackageVersion: @VERSION@
+InstallerType: portable
+Commands:
+  - antra
+ReleaseDate: @DATE@
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/antraverse/Antra/releases/download/v@VERSION@/Antra.exe
+    InstallerSha256: @SHA_EXE_UPPER@
+ManifestType: installer
+ManifestVersion: 1.6.0
