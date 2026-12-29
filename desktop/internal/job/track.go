@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net"
 	"net/http"
 	"os"
@@ -296,7 +297,10 @@ func short(err error) string {
 	var le *freelane.LimitError
 	var ne net.Error
 	var wb *download.WrongBodyError
+	var re *freelane.RefusedError
 	switch {
+	case errors.As(err, &re):
+		return "free lane refused this device for now"
 	case errors.Is(err, freelane.ErrNotAvailable):
 		return "not available"
 	case errors.As(err, &wb):
@@ -581,19 +585,41 @@ again:
 				continue
 			}
 			key = s.Service + ":" + s.Quality + ":" + id
-			svc, q, first := s.Service, s.Quality, true
+			svc, q, first, ticket := s.Service, s.Quality, true, "new"
 			open = func(ctx context.Context, from int64) (*freelane.Stream, error) {
-				st, err := openStream(ctx, c, svc, id, q, from)
-				var le *freelane.LimitError
-				if first && errors.As(err, &le) && le.Kind == "rate_limited" { // held slot: wait, once
-					first = false
-					if perr := pause(ctx, min(max(le.RetryAfter, time.Second), 30*time.Second)); perr != nil {
+				var waited time.Duration
+				for try := 0; ; try++ {
+					st, err := openStream(freelane.WithTicket(ctx, ticket), c, svc, id, q, from)
+					var le *freelane.LimitError
+					if !errors.As(err, &le) {
+						first, ticket = false, "new" // a granted stream used its ticket up
+						return st, err
+					}
+					if !le.Wait() { // a fail-over answer, or a gateway without B4 codes
+						if first && le.Code == "" && le.Kind == "rate_limited" { // v3.0.0: held slot, wait once
+							first = false
+							if perr := pause(ctx, min(max(le.RetryAfter, time.Second), 30*time.Second)); perr != nil {
+								return nil, perr
+							}
+							return openStream(freelane.WithTicket(ctx, ticket), c, svc, id, q, from)
+						}
+						first = false
+						return st, err
+					}
+					// B4 busy / slot_held / paced: keep this step (the user's quality), keep the place in line
+					if waited >= busyMax {
+						return st, err
+					}
+					if le.Ticket != "" {
+						ticket = le.Ticket
+					}
+					d := b4Delay(le.RetryAfter, try)
+					reportWait(ctx, Wait{Service: svc, Position: le.Position, Length: le.Length, Seconds: int(math.Ceil(d.Seconds()))})
+					waited += d
+					if perr := pause(ctx, d); perr != nil {
 						return nil, perr
 					}
-					return openStream(ctx, c, svc, id, q, from)
 				}
-				first = false
-				return st, err
 			}
 		} else {
 			src := cfg.Direct[s.Service]

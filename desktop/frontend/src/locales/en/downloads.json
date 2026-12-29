@@ -144,7 +144,9 @@
   "rate": {
     "of": "{a} of {b}",
     "speed": "{a}/s",
-    "left": "{s} left"
+    "left": "{s} left",
+    "wait_place": "Waiting for {service}, #{pos} of {len} in line · next try in {s}",
+    "wait": "Waiting for {service} · next try in {s}"
   },
   "summary": {
     "title": "{name} finished",

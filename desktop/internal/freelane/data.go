@@ -189,6 +189,17 @@ func WithIfRange(ctx context.Context, v string) context.Context {
 	return context.WithValue(ctx, ifRangeKey{}, v)
 }
 
+type ticketKey struct{}
+
+// WithTicket makes OpenStream send X-Antra-Ticket: t (B4: "new" on a track's first try, then the ticket a busy
+// answer gave, to keep the place in the wait line). "" sends none: today's queue behaviour.
+func WithTicket(ctx context.Context, t string) context.Context {
+	if t == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, ticketKey{}, t)
+}
+
 // IfRange is the validator WithIfRange set, or "".
 func IfRange(ctx context.Context) string {
 	v, _ := ctx.Value(ifRangeKey{}).(string)
@@ -216,9 +227,12 @@ func (c *Client) OpenStream(ctx context.Context, service, id, quality string, fr
 	if quality != "" {
 		p += "?" + url.Values{"quality": {quality}}.Encode()
 	}
-	var hdr http.Header
+	hdr := http.Header{}
+	if t, _ := ctx.Value(ticketKey{}).(string); t != "" {
+		hdr.Set("X-Antra-Ticket", t)
+	}
 	if from > 0 {
-		hdr = http.Header{"Range": {"bytes=" + strconv.FormatInt(from, 10) + "-"}}
+		hdr.Set("Range", "bytes="+strconv.FormatInt(from, 10)+"-")
 		if v := IfRange(ctx); v != "" {
 			hdr.Set("If-Range", v)
 		}
@@ -237,6 +251,13 @@ func (c *Client) OpenStream(ctx context.Context, service, id, quality string, fr
 		var size int64
 		fmt.Sscanf(resp.Header.Get("Content-Range"), "bytes */%d", &size)
 		return nil, &BadRangeError{Size: size}
+	case 403:
+		defer resp.Body.Close()
+		if v := readNotNow(resp); v.Code == "refused" {
+			c.refuse(retryAfter(resp, v))
+			return nil, &RefusedError{Until: c.refusedUntil()}
+		}
+		return nil, fmt.Errorf("free lane: HTTP 403")
 	default:
 		return nil, statusErr(resp)
 	}

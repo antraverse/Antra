@@ -80,19 +80,28 @@ type JobView struct {
 }
 
 type RowView struct {
-	ID      string   `json:"id"`
-	Title   string   `json:"title"`
-	Artist  string   `json:"artist"`
-	State   string   `json:"state"`
-	Kind    string   `json:"kind"`
-	Err     string   `json:"err"`
-	Notes   []string `json:"notes"`
-	Tried   []string `json:"tried"` // a failed row: "<service>[:<quality>]: <why>" per source tried
-	Done    int64    `json:"done"`
-	Total   int64    `json:"total"`
-	Quality string   `json:"quality"`
-	Source  string   `json:"source"`
-	File    string   `json:"file"` // basename only; the path stays in Go
+	ID      string    `json:"id"`
+	Title   string    `json:"title"`
+	Artist  string    `json:"artist"`
+	State   string    `json:"state"`
+	Kind    string    `json:"kind"`
+	Err     string    `json:"err"`
+	Notes   []string  `json:"notes"`
+	Tried   []string  `json:"tried"` // a failed row: "<service>[:<quality>]: <why>" per source tried
+	Done    int64     `json:"done"`
+	Total   int64     `json:"total"`
+	Quality string    `json:"quality"`
+	Source  string    `json:"source"`
+	File    string    `json:"file"`           // basename only; the path stays in Go
+	Wait    *WaitView `json:"wait,omitempty"` // B4: waiting in a source's line (never saved)
+}
+
+// WaitView is a running row waiting out a busy source: "Waiting for TIDAL, #3 in line".
+type WaitView struct {
+	Service  string `json:"service"`
+	Position int    `json:"position"` // 0 = not told
+	Length   int    `json:"length"`
+	Seconds  int    `json:"seconds"` // until the next try
 }
 
 type row struct {
@@ -108,6 +117,7 @@ type row struct {
 	Part    string     `json:"part,omitempty"` // a cancelled row's kept .part: deleted when the row is dismissed or cleared
 	done    int64      // byte progress: not a state change, never saved
 	total   int64
+	wait    *WaitView // B4 wait, cleared by the next event; never saved
 }
 
 type jobRec struct {
@@ -466,7 +476,10 @@ func (q *Queue) event(j *jobRec, e job.RowEvent) {
 			return
 		}
 		changed := st != r.State
-		r.State, r.done, r.total = st, e.Done, e.Total
+		r.State, r.done, r.total, r.wait = st, e.Done, e.Total, nil
+		if w := e.Wait; w != nil && st == "running" {
+			r.wait = &WaitView{Service: w.Service, Position: w.Position, Length: w.Length, Seconds: w.Seconds}
+		}
 		if e.Kind != "" || st == "failed" {
 			r.Kind, r.Err, r.Tried = e.Kind, e.Err, e.Tried
 		}
@@ -510,7 +523,7 @@ func (q *Queue) Snapshot() Snapshot {
 			}
 			v.Rows = append(v.Rows, RowView{ID: rowKey(j, r), Title: r.Track.Title, Artist: r.Track.Artist, State: r.State,
 				Kind: r.Kind, Err: r.Err, Notes: r.Notes, Tried: r.Tried, Done: r.done, Total: r.total, Quality: r.Quality, Source: r.Source,
-				File: base(r.Path)})
+				File: base(r.Path), Wait: r.wait})
 		}
 		s.Jobs = append(s.Jobs, v)
 	}

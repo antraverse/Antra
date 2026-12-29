@@ -6,7 +6,9 @@ import { t } from './i18n';
 
 export type RowState = 'queued' | 'running' | 'done' | 'skipped' | 'failed';
 export interface Row { id: string; title: string; artist: string; state: RowState; kind: string; err: string; notes: string[] | null; tried?: string[] | null;
-  done: number; total: number; quality: string; source: string; file: string }
+  done: number; total: number; quality: string; source: string; file: string; wait?: Wait | null }
+/** B4: a running row waiting in a source's line (Go queue.WaitView). position 0 = not told. */
+export interface Wait { service: string; position: number; length: number; seconds: number }
 export interface Counts { done: number; skipped: number; failed: number; total: number }
 export interface Summary { Done: number; Skipped: number; Failed: number; DailyLimit: number; Cancelled: boolean; SignedOut: boolean;
   Reset?: string | null; Notes: string[] | null; Orphans: string[] | null; Pruned: string[] | null }
@@ -200,11 +202,21 @@ export function bytes(n: number): string {
 const secs = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`);
 /** The running row's line: "12.3 MB of 40.1 MB · 2.1 MB/s · 13 s left" (parts only when known). */
 export function transferText(r: Row, rate = 0): string {
+  if (r.wait) return waitText(r.wait);
   const b = num(r.done), tot = num(r.total);
   const parts = [tot > 0 ? t('downloads.rate.of', { a: bytes(b), b: bytes(tot) }) : b > 0 ? bytes(b) : ''];
   if (rate > 0) parts.push(t('downloads.rate.speed', { a: bytes(rate) }));
   if (rate > 0 && tot > b) parts.push(t('downloads.rate.left', { s: secs((tot - b) / rate) }));
   return parts.filter(Boolean).join(' · ');
+}
+
+const SERVICE_NAMES: Record<string, string> = { tidal: 'TIDAL', qobuz: 'Qobuz', amazon: 'Amazon Music', deezer: 'Deezer', apple: 'Apple Music' };
+/** B4 wait line: "Waiting for TIDAL, #3 of 9 in line · next try in 2 s" (or without the place when not told). */
+export function waitText(w: Wait): string {
+  const service = SERVICE_NAMES[w.service] ?? w.service, s = secs(num(w.seconds));
+  return num(w.position) > 0
+    ? t('downloads.rate.wait_place', { service, pos: num(w.position), len: Math.max(num(w.length), num(w.position)), s })
+    : t('downloads.rate.wait', { service, s });
 }
 
 /** Milliseconds per finished track (EMA), measured only while the queue runs. Feed it the finished count each poll. */
