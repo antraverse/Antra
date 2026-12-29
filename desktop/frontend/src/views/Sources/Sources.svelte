@@ -6,7 +6,7 @@
   import { onMount, tick } from 'svelte';
   import { route, go } from '../../lib/route';
   import { t } from '../../lib/i18n';
-  import { Settings as getSettings, SourceHealth, SourcesFor, GatewayStatus, DiagnoseNetwork, OpenExternal } from '../../lib/api';
+  import { Settings as getSettings, SourceHealth, SourcesFor, GatewayStatus, DiagnoseNetwork, OpenExternal, RemoteConfig } from '../../lib/api';
   import { SOURCES, qualityText, useOf, settingFor, liveOf, working, uptimeText, ordinal, type Health, type Probe, type Live, type Source } from '../../lib/sources';
   import { CATALOG, choiceLabel } from '../../lib/settingsCatalog';
   import { STATUS_URL } from '../../lib/links';
@@ -42,7 +42,10 @@
     probes = null;
     try { probes = (((await DiagnoseNetwork()) as { antra?: Probe[] }).antra ?? []); } catch { probes = []; }
   }
+  // F6: sources the signed remote config switches off, with the note to show (id -> note)
+  let remoteOff = $state<Record<string, string>>({});
   onMount(() => {
+    RemoteConfig().then((r) => (remoteOff = r?.disabled ?? {})).catch(() => {});
     getSettings().then((p) => {
       prefs = { ...p };
       return SourcesFor(String(p.format ?? 'flac'), !!p.allow_16bit_fallback).then((o) => (offers = o ?? []));
@@ -123,6 +126,7 @@
                 <span>{useText(s)}</span><Icon name="chevron-right" size={14} />
               </button>
               {#if u?.on && offers && !offers.includes(s.id)}<span class="sub t-12 ink-3">{t('sources.gives_not', { format: fmt })}</span>{/if}
+              {#if s.id in remoteOff}<span class="sub t-12 remote-off">{t('sources.remote_off')}{remoteOff[s.id] ? ': ' + remoteOff[s.id] : ''}</span>{/if}
             </td>
           </tr>
         {/each}
@@ -235,4 +239,5 @@
 
   .err { display: flex; align-items: center; gap: 8px; color: var(--ink); }
   .err :global(.icon) { color: var(--negative); flex: none; }
+  .remote-off { color: var(--negative); }
 </style>
