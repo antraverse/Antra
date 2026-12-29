@@ -115,6 +115,9 @@ const formatNote = "format not offered"
 
 // chain is the steps to try and, in custom mode, a reason for each chosen source that cannot
 // give the format. Custom mode never adds a source the user did not choose.
+// Chain is the steps a track will try, in order (Auto: the format's ladder without the skipped sources).
+func (c Config) Chain() ([]format.Step, []string) { return c.chain() }
+
 func (c Config) chain() (steps []format.Step, reasons []string) {
 	if len(c.SourceOrder) == 0 {
 		steps = format.Ladder(c.Format, c.ladderOptions())

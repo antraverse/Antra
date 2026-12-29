@@ -10,6 +10,7 @@
   import ReleasePreview from '../../components/downloads/ReleasePreview.svelte';
   import EpisodePicker from '../../components/podcast/EpisodePicker.svelte';
   import LogPanel from '../../components/downloads/LogPanel.svelte';
+  import RemoteNotice from '../../components/RemoteNotice.svelte';
   import SummaryDialog from '../../components/downloads/SummaryDialog.svelte';
   import { downloads, unseen, expanded } from './store';
   import { tracksOpen } from '../../lib/queuePrefs';
@@ -196,6 +197,8 @@
       {#if b.action === 'resume'}<button class="btn" onclick={() => downloads.resume()}>{t('downloads.queue.resume')}</button>{/if}
     </div>
   {/if}
+
+  <RemoteNotice />
 
   <section class="queue" aria-labelledby="queue-h">
     <header class="bar">
