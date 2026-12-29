@@ -217,10 +217,65 @@ func TestFetchFallsBack(t *testing.T) {
 		w.Write(d)
 	}))
 	defer up.Close()
-	if err := s.Fetch(context.Background(), http.DefaultClient, []string{down.URL + "/config.json", up.URL + "/config.json"}); err != nil {
+	if err := s.Fetch(context.Background(), []Getter{Plain(http.DefaultClient, down.URL+"/"), Plain(http.DefaultClient, up.URL+"/")}); err != nil {
 		t.Fatal(err)
 	}
 	if s.Current() == nil || s.Current().Serial != 4 {
 		t.Fatal("fallback not used")
+	}
+}
+
+// status answers every request with code.
+func status(t *testing.T, code int) *httptest.Server {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(code) }))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// 404 everywhere is "nothing published": ErrNone (not logged), and the last good copy stays.
+func TestFetchNonePublished(t *testing.T) {
+	s, p1, _, _ := rig(t)
+	d := good(2)
+	if err := s.Accept(d, sign(p1, d)); err != nil {
+		t.Fatal(err)
+	}
+	a, b := status(t, 404), status(t, 404)
+	err := s.Fetch(context.Background(), []Getter{Plain(http.DefaultClient, a.URL+"/"), Plain(http.DefaultClient, b.URL+"/")})
+	if !errors.Is(err, ErrNone) {
+		t.Fatalf("want ErrNone, got %v", err)
+	}
+	if s.Current() == nil || s.Current().Serial != 2 {
+		t.Fatal("the last good copy was dropped")
+	}
+	// a getter that cannot ask (signed out) counts as none too
+	skip := func(context.Context, string) (*http.Response, error) { return nil, ErrNone }
+	if err := s.Fetch(context.Background(), []Getter{skip, Plain(http.DefaultClient, a.URL+"/")}); !errors.Is(err, ErrNone) {
+		t.Fatalf("want ErrNone, got %v", err)
+	}
+}
+
+// A 401 is a real failure: the fallback is tried, and when it has nothing the error is not ErrNone.
+func TestFetch401FallsBack(t *testing.T) {
+	s, p1, _, _ := rig(t)
+	d := good(5)
+	deny := status(t, 401)
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, ".sig") {
+			w.Write(sign(p1, d))
+			return
+		}
+		w.Write(d)
+	}))
+	defer up.Close()
+	if err := s.Fetch(context.Background(), []Getter{Plain(http.DefaultClient, deny.URL+"/"), Plain(http.DefaultClient, up.URL+"/")}); err != nil {
+		t.Fatal(err)
+	}
+	if s.Current() == nil || s.Current().Serial != 5 {
+		t.Fatal("fallback not used after a 401")
+	}
+	none := status(t, 404)
+	err := s.Fetch(context.Background(), []Getter{Plain(http.DefaultClient, deny.URL+"/"), Plain(http.DefaultClient, none.URL+"/")})
+	if err == nil || errors.Is(err, ErrNone) {
+		t.Fatalf("a 401 was hidden: %v", err)
 	}
 }
