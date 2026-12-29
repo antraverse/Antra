@@ -305,3 +305,37 @@ func rgFLAC(path string, vals map[string]string, remove map[string]bool) error {
 		return nil
 	})
 }
+
+// CarryFLAC copies into the FLAC file to every Vorbis comment key it lacks and, when it has no
+// picture, every picture block of the FLAC file from. Keys to already has are left as they are.
+func CarryFLAC(from, to string) error {
+	src, err := os.Open(from)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	old, err := openFLAC(src)
+	if err != nil {
+		return err
+	}
+	return editFLAC(to, func(m *flacMeta, pic *[]byte) error {
+		var add []string // checked against to's keys only, so a multi-value key copies whole
+		for _, c := range old.vc.Comments {
+			if k, _, ok := strings.Cut(c, "="); ok && len(m.get(k)) == 0 {
+				add = append(add, c)
+			}
+		}
+		m.vc.Comments = append(m.vc.Comments, add...)
+		for _, b := range m.file.Meta {
+			if b.Type == flac.Picture {
+				return nil
+			}
+		}
+		for _, b := range old.file.Meta {
+			if b.Type == flac.Picture {
+				m.file.Meta = append(m.file.Meta, b) // editFLAC keeps picture blocks while pic stays nil
+			}
+		}
+		return nil
+	})
+}

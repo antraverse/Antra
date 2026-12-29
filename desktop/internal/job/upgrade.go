@@ -13,6 +13,7 @@ import (
 	"github.com/anandprtp/Antra/desktop/internal/freelane"
 	"github.com/anandprtp/Antra/desktop/internal/meta"
 	"github.com/anandprtp/Antra/desktop/internal/naming"
+	"github.com/anandprtp/Antra/desktop/internal/tag"
 )
 
 // Upgrade outcomes.
@@ -81,6 +82,10 @@ func Upgrade(ctx context.Context, c *freelane.Client, old string, t meta.Track, 
 		return UpgradeResult{Outcome: NoMaster, Why: "no 24-bit master found"}, nil
 	case secs > 0 && ns > 0 && math.Abs(ns-secs) > lengthSlack:
 		return UpgradeResult{Outcome: Failed, Why: fmt.Sprintf("the 24-bit file is %.0f s, yours %.0f s: kept yours", ns, secs)}, nil
+	}
+	// The lookup behind t is thin (local tags only), so keep the old file's cover, date and ids.
+	if err := tag.CarryFLAC(old, r.Path); err != nil {
+		return UpgradeResult{Outcome: Failed, Why: "could not copy your tags to the 24-bit file: kept yours"}, err
 	}
 	bak := old + ".antra-old"
 	if err := renameFile(old, bak); err != nil {
