@@ -5,6 +5,12 @@ Skip a week rather than ship something untested. How in-app updates work is in [
 
 ## Weekly checklist
 
+### 0. Remote config keys
+
+`grep -n 'TODO(F6-KEYS)' desktop/internal/remotecfg/keys.go` must print nothing. While
+`PublicKeyCfg1` / `PublicKeyCfg2` are empty the app ignores every remote config and runs on its
+built-in defaults; that is safe, but the release must not claim remote config works.
+
 ### 1. Tests (all must pass)
 
 ```sh
