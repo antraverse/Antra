@@ -224,17 +224,20 @@ type Store struct {
 	last int64 // highest serial accepted (kept when the doc expires)
 }
 
-// URLs are the primary and fallback config locations (config.json; the .sig is beside it).
-var URLs = []string{
-	"https://go.anandserver.cfd/go/v1/free/config.json",
-	"https://raw.githubusercontent.com/antraverse/Antra/main/remote/config.json",
-}
+// GatewayPath is where the gateway serves the pair, as a signed free-lane request (the edge refuses unsigned
+// ones). Fallback is the unsigned copy on GitHub; trust comes from the signature, not the host.
+const (
+	GatewayPath = "/go/v1/free/"
+	Fallback    = "https://raw.githubusercontent.com/antraverse/Antra/main/remote/"
+)
 
 // Open loads and re-verifies the saved copy. A missing or bad copy is no error: built-in defaults.
 func Open(dir string) *Store { return open(dir, keys, time.Now) }
 
 // OpenWith is Open with other keys and clock (tests elsewhere use throwaway keys).
-func OpenWith(dir string, ks map[string]string, now func() time.Time) *Store { return open(dir, ks, now) }
+func OpenWith(dir string, ks map[string]string, now func() time.Time) *Store {
+	return open(dir, ks, now)
+}
 
 func open(dir string, ks map[string]string, now func() time.Time) *Store {
 	s := &Store{dir: dir, keys: ks, now: now}
@@ -297,35 +300,60 @@ func (s *Store) Current() *Doc {
 	return s.cur
 }
 
-// Fetch tries each URL (config.json and config.json.sig from the same base) and accepts the first good pair.
-func (s *Store) Fetch(ctx context.Context, c *http.Client, urls []string) error {
-	var errs []error
-	for _, u := range urls {
-		doc, err := get(ctx, c, u, MaxDoc)
+// Getter answers for one file of the pair ("config.json" or "config.json.sig") from one place. The caller of
+// Fetch closes nothing: Fetch closes every body.
+type Getter func(ctx context.Context, name string) (*http.Response, error)
+
+// Plain gets base+name with an unsigned GET (the GitHub fallback).
+func Plain(c *http.Client, base string) Getter {
+	return func(ctx context.Context, name string) (*http.Response, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+name, nil)
+		if err != nil {
+			return nil, err
+		}
+		return c.Do(req)
+	}
+}
+
+// ErrNone means no place has a document (404 everywhere, or a place the app cannot ask): the last good copy
+// or the built-in defaults stay, and there is nothing worth logging.
+var ErrNone = errors.New("remote config: none published")
+
+// Fetch tries each place in turn and accepts the first good pair. It returns ErrNone when every place said
+// it has none (a getter may return ErrNone itself, for example when signed out).
+func (s *Store) Fetch(ctx context.Context, from []Getter) error {
+	var errs []error // only real failures, so the joined error is never ErrNone
+	for _, g := range from {
+		doc, err := get(ctx, g, "config.json", MaxDoc)
 		if err == nil {
 			var sig []byte
-			if sig, err = get(ctx, c, u+".sig", maxSig); err == nil {
+			if sig, err = get(ctx, g, "config.json.sig", maxSig); err == nil {
 				if err = s.Accept(doc, sig); err == nil {
 					return nil
 				}
 			}
 		}
-		errs = append(errs, err)
+		if !errors.Is(err, ErrNone) {
+			errs = append(errs, err)
+		}
+	}
+	if len(errs) == 0 {
+		return ErrNone
 	}
 	return errors.Join(errs...)
 }
 
-func get(ctx context.Context, c *http.Client, u string, max int64) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := c.Do(req)
+func get(ctx context.Context, g Getter, name string, max int64) ([]byte, error) {
+	resp, err := g(ctx, name)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	switch resp.StatusCode {
+	case http.StatusOK:
+	case http.StatusNotFound:
+		return nil, ErrNone
+	default:
 		return nil, fmt.Errorf("remote config: HTTP %d", resp.StatusCode)
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, max+1))

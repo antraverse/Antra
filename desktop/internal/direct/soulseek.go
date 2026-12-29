@@ -34,13 +34,14 @@ type Soulseek struct {
 	alts map[string][]slskFile // per returned id: the next best files, tried when it fails
 
 	// timings, short in tests
-	poll, settle, searchMax, queueMax, stallMax, totalMax time.Duration
+	poll, settle, searchMax, queueMax, stallMax, totalMax, saveMax time.Duration
 }
 
 // NewSoulseek uses get to start or reach slskd when a search needs it.
 func NewSoulseek(get func(ctx context.Context) (*slskd.Client, string, error)) *Soulseek {
 	return &Soulseek{get: get, alts: map[string][]slskFile{}, poll: time.Second, settle: 8 * time.Second,
-		searchMax: 25 * time.Second, queueMax: 2 * time.Minute, stallMax: time.Minute, totalMax: 15 * time.Minute}
+		searchMax: 25 * time.Second, queueMax: 2 * time.Minute, stallMax: time.Minute, totalMax: 15 * time.Minute,
+		saveMax: 15 * time.Second}
 }
 
 func (s *Soulseek) Name() string { return "soulseek" }
@@ -307,9 +308,9 @@ func (s *Soulseek) collect(ctx context.Context, c *slskd.Client, text string) ([
 		c.DeleteSearch(dctx, id)
 	}()
 	start := time.Now()
+	var st slskd.SearchState
 	for {
-		st, err := c.Search(ctx, id)
-		if err != nil {
+		if st, err = c.Search(ctx, id); err != nil {
 			return nil, err
 		}
 		took := time.Since(start)
@@ -322,8 +323,20 @@ func (s *Soulseek) collect(ctx context.Context, c *slskd.Client, text string) ([
 		case <-time.After(s.poll / 2):
 		}
 	}
-	c.StopSearch(ctx, id) // slskd saves the responses when the search ends
-	return c.Responses(ctx, id)
+	c.StopSearch(ctx, id)
+	// QA301-B2: a stopped search reads complete before slskd has saved its responses, so an early read is
+	// empty and the deferred delete then breaks slskd's own save. Wait until they are readable.
+	for saved := time.Now().Add(s.saveMax); ; {
+		rs, err := c.Responses(ctx, id)
+		if err != nil || len(rs) > 0 || st.ResponseCount == 0 || time.Now().After(saved) {
+			return rs, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(s.poll / 2):
+		}
+	}
 }
 
 // Open fetches the chosen file, or the next best when its peer fails, and streams it from disk.

@@ -29,6 +29,8 @@ type fakeSlskd struct {
 	enqueued  []string
 	polls     map[string]int
 	files     map[string]slskd.File
+	unsaved   int  // the first N responses reads come back empty, as while slskd is still saving a stopped search
+	early     bool // the search was deleted while its responses were still unsaved
 }
 
 func (f *fakeSlskd) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -46,8 +48,14 @@ func (f *fakeSlskd) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == "GET" && seg[0] == "searches" && len(seg) == 2:
 		json.NewEncoder(w).Encode(slskd.SearchState{IsComplete: true, ResponseCount: len(f.responses)})
 	case r.Method == "GET" && seg[0] == "searches" && len(seg) == 3:
+		if f.unsaved > 0 {
+			f.unsaved--
+			w.Write([]byte("[]"))
+			return
+		}
 		json.NewEncoder(w).Encode(f.responses)
 	case r.Method == "DELETE" && seg[0] == "searches":
+		f.early = f.early || f.unsaved > 0
 		f.deleted = append(f.deleted, seg[1])
 	case r.Method == "POST" && seg[0] == "transfers":
 		var body []slskd.File
@@ -81,7 +89,7 @@ func (f *fakeSlskd) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func fastSoulseek(get func(ctx context.Context) (*slskd.Client, string, error)) *Soulseek {
 	s := NewSoulseek(get)
-	s.poll, s.settle, s.searchMax, s.queueMax, s.stallMax, s.totalMax = 10*time.Millisecond, 0, time.Second, time.Second, time.Second, 5*time.Second
+	s.poll, s.settle, s.searchMax, s.queueMax, s.stallMax, s.totalMax, s.saveMax = 10*time.Millisecond, 0, time.Second, time.Second, time.Second, 5*time.Second, time.Second
 	return s
 }
 
@@ -134,6 +142,27 @@ func TestSoulseekPicksMatchesAndFallsBack(t *testing.T) {
 	}
 	if strings.Join(fk.enqueued, ",") != "bad,good" || strings.Join(fk.cancelled, ",") != "bad,good" {
 		t.Fatalf("enqueued %v cancelled %v", fk.enqueued, fk.cancelled)
+	}
+}
+
+// QA301-B2: slskd reports a stopped search complete before its responses are saved. The source waits for
+// them instead of reading an empty list ("no match") and deleting the search mid-save.
+func TestSoulseekWaitsForSavedResponses(t *testing.T) {
+	fk := &fakeSlskd{dir: t.TempDir(), polls: map[string]int{}, files: map[string]slskd.File{}, unsaved: 3, responses: []slskd.Response{
+		{Username: "good", HasFreeUploadSlot: true, Files: []slskd.File{{Filename: `Daft Punk\Discovery\01 - One More Time.flac`,
+			Size: 300, Length: 320, BitDepth: 16, SampleRate: 44100}}},
+	}}
+	srv := httptest.NewServer(fk)
+	defer srv.Close()
+	c := slskd.NewClient(srv.URL, "k")
+	s := fastSoulseek(func(context.Context) (*slskd.Client, string, error) { return c, fk.dir, nil })
+	tr := meta.Track{Title: "One More Time", Artists: []string{"Daft Punk"}, Album: "Discovery", DurationMs: 320_000}
+	rs, err := s.Search(context.Background(), tr, format.FLAC)
+	if err != nil || len(rs) != 1 {
+		t.Fatalf("search: %v %v", rs, err)
+	}
+	if fk.early || len(fk.deleted) != 1 {
+		t.Fatalf("deleted %v, while unsaved %v", fk.deleted, fk.early)
 	}
 }
 
