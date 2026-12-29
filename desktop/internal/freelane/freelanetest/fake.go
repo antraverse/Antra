@@ -5,6 +5,7 @@ package freelanetest
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -65,6 +66,7 @@ type Server struct {
 	BreakAlways bool                      // BreakAfter applies to every stream, not just the next
 	BreakAfter  int                       // close the next stream connection after N body bytes (once)
 	IgnoreRange bool                      // answer 200 with the whole body to a Range request
+	IfRanges    []string                  // the If-Range header of each stream request ("" = none)
 	NotFound    map[string]bool           // service -> 404
 	TidalBody   map[string]any            // "<kind>/<id>" -> answer of /tidal/<kind>/<id> (missing = 404)
 	QobuzBody   map[string]any            // "<kind>/<id>" -> answer of /qobuz/<kind>/<id> (missing = 404)
@@ -376,6 +378,12 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request, key string, rele
 	h := w.Header()
 	h.Set("Content-Type", sb.ct)
 	h.Set("Accept-Ranges", "bytes")
+	etag := fmt.Sprintf(`"%x"`, sha256.Sum256(body))
+	h.Set("ETag", etag)
+	s.IfRanges = append(s.IfRanges, r.Header.Get("If-Range"))
+	if ir := r.Header.Get("If-Range"); ir != "" && ir != etag { // RFC 9110 13.1.5: the file changed, send all of it
+		rng = ""
+	}
 	if rng != "" && !s.IgnoreRange {
 		m := rangeRe.FindStringSubmatch(rng)
 		from, to := 0, len(body)-1

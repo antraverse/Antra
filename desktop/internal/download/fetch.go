@@ -67,11 +67,21 @@ func Fetch(ctx context.Context, open Opener, partPath string, accept func(media.
 	if err != nil {
 		return 0, err
 	}
+	// F5a: the validator of the bytes on disk lives beside the part, so a resume, in this run or the next,
+	// asks If-Range and a changed file restarts instead of being spliced onto the old head.
+	ifr := partPath + ".ifr"
+	validator := ""
+	if size > 0 {
+		if b, err := os.ReadFile(ifr); err == nil {
+			validator = string(b)
+		}
+	}
 	var kind media.Kind
 	bad := func() (int64, error) { // wrong format: no part file stays
 		f.Close()
 		closed = true
 		os.Remove(partPath)
+		os.Remove(ifr)
 		return 0, &WrongBodyError{Kind: kind}
 	}
 	checked := false
@@ -113,6 +123,7 @@ func Fetch(ctx context.Context, open Opener, partPath string, accept func(media.
 		if err := f.Close(); err != nil {
 			return 0, err
 		}
+		os.Remove(ifr)
 		if progress != nil {
 			progress(size, size)
 		}
@@ -124,7 +135,7 @@ func Fetch(ctx context.Context, open Opener, partPath string, accept func(media.
 		if err := ctx.Err(); err != nil {
 			return 0, err
 		}
-		st, err := open(ctx, size)
+		st, err := open(freelane.WithIfRange(ctx, validator), size)
 		opens++
 		var br *freelane.BadRangeError
 		if errors.As(err, &br) { // the part is as long as the file, or longer than it
@@ -155,8 +166,16 @@ func Fetch(ctx context.Context, open Opener, partPath string, accept func(media.
 			st.Body.Close()
 			continue
 		}
-		if st.Start != size { // the source ignored our Range and sent everything
+		if st.Start != size { // the source ignored our Range, or If-Range said the file changed: start over
 			if err := restart(); err != nil {
+				st.Body.Close()
+				return 0, err
+			}
+		}
+		if st.Start == 0 && st.Validator != validator { // these bytes' validator, for the next resume
+			if validator = st.Validator; validator == "" {
+				os.Remove(ifr)
+			} else if err := os.WriteFile(ifr, []byte(validator), 0o600); err != nil {
 				st.Body.Close()
 				return 0, err
 			}

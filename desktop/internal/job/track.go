@@ -347,7 +347,7 @@ func RemovePart(part string) {
 
 // rmPart removes a part and everything that hangs off it (marker, conversion output).
 func rmPart(part string) {
-	for _, p := range []string{part, part + ".src", part + ".out", part + ".out.tmp"} {
+	for _, p := range []string{part, part + ".src", part + ".ifr", part + ".out", part + ".out.tmp"} {
 		os.Remove(p)
 	}
 }
