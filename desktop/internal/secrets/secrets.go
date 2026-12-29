@@ -18,7 +18,7 @@ import (
 )
 
 // Names is the allow list: nothing else can be stored.
-var Names = []string{"spotify_sp_dc", "apple_user_token", "apple_dev_token"}
+var Names = []string{"spotify_sp_dc", "apple_user_token", "apple_dev_token", "soulseek_username", "soulseek_password"}
 
 var ErrHostNotAllowed = errors.New("secrets: host not allowed for a credential")
 

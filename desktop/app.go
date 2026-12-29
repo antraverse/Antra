@@ -55,6 +55,7 @@ func (a *App) startup(ctx context.Context) {
 	a.startAutoSyncTicker(ctx)
 	a.startUpdates(ctx)
 	go browserlogin.SweepStale(os.TempDir()) // sign-in profiles left by a quit mid login (no login runs yet)
+	a.warmSoulseek()
 }
 
 // Version is shown on the placeholder page.

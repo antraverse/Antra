@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -115,7 +116,11 @@ const formatNote = "format not offered"
 // give the format. Custom mode never adds a source the user did not choose.
 func (c Config) chain() (steps []format.Step, reasons []string) {
 	if len(c.SourceOrder) == 0 {
-		return format.Ladder(c.Format, c.ladderOptions()), nil
+		steps = format.Ladder(c.Format, c.ladderOptions())
+		if c.Direct["soulseek"] != nil && !slices.Contains(c.DisabledSources, "soulseek") { // last resort: peers are slow
+			steps = append(steps, format.Step{Kind: format.Direct, Service: "soulseek"})
+		}
+		return steps, nil
 	}
 	steps, missing := format.Custom(c.Format, format.Options{Allow16: c.Allow16}, c.SourceOrder)
 	for _, m := range missing {
@@ -177,7 +182,8 @@ func linkMasters(t meta.Track, ids freelane.IDs) map[string]freelane.Master {
 // bestMaster reorders the 24-bit gateway steps (in their own slots) by the master each source reported: more bits
 // first, then the higher sample rate when both rates are known. A source with no report keeps its ladder place
 // relative to the others, so the v2 order (Tidal, Qobuz, Amazon) still decides ties. Auto mode only.
-func bestMaster(steps []format.Step, q map[string]freelane.Master) []format.Step {
+// With a rate cap (max > 0, GH #114), a master at or under the cap beats one above it, so fewer files need resampling.
+func bestMaster(steps []format.Step, q map[string]freelane.Master, max int) []format.Step {
 	var at []int
 	for i, s := range steps {
 		if s.Kind == format.Gateway && s.Quality == "hires" {
@@ -193,7 +199,16 @@ func bestMaster(steps []format.Step, q map[string]freelane.Master) []format.Step
 		if !okx || !oky {
 			return false
 		}
-		return x.Bits > y.Bits || (x.Bits == y.Bits && x.Rate > 0 && y.Rate > 0 && x.Rate > y.Rate)
+		if x.Bits != y.Bits {
+			return x.Bits > y.Bits
+		}
+		if x.Rate <= 0 || y.Rate <= 0 {
+			return false
+		}
+		if over := func(r int) bool { return max > 0 && r > max }; over(x.Rate) != over(y.Rate) {
+			return !over(x.Rate)
+		}
+		return x.Rate > y.Rate
 	}
 	hi := make([]format.Step, len(at))
 	for k, i := range at {
@@ -475,7 +490,7 @@ func DownloadTrack(ctx context.Context, c *freelane.Client, p Placer, t meta.Tra
 		for _, s := range steps {
 			if s.Kind == format.Gateway && s.Quality == "hires" {
 				if lookup() == nil {
-					steps = bestMaster(steps, linkMasters(t, ids))
+					steps = bestMaster(steps, linkMasters(t, ids), rateCap(cfg))
 				}
 				break
 			}

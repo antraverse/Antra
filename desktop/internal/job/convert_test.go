@@ -602,13 +602,21 @@ func TestBestMaster(t *testing.T) {
 		{map[string]freelane.Master{"tidal": m(24, 0), "amazon": m(24, 48000)}, "tidal:hires qobuz:hires amazon:hires" + tail}, // rate unknown: tie
 		{map[string]freelane.Master{"qobuz": m(24, 96000), "amazon": m(24, 192000)}, "tidal:hires amazon:hires qobuz:hires" + tail},
 	} {
-		if got := lab(bestMaster(steps, c.q)); got != c.want {
+		if got := lab(bestMaster(steps, c.q, 0)); got != c.want {
 			t.Errorf("%v: %s, want %s", c.q, got, c.want)
 		}
 	}
 	if got := lab(bestMaster(linkFirst(steps, meta.Track{Source: "qobuz", QobuzID: "1"}),
-		map[string]freelane.Master{"tidal": m(24, 192000), "qobuz": m(24, 44100)})); !strings.HasPrefix(got, "tidal:hires qobuz:hires") {
+		map[string]freelane.Master{"tidal": m(24, 192000), "qobuz": m(24, 44100)}, 0)); !strings.HasPrefix(got, "tidal:hires qobuz:hires") {
 		t.Errorf("a better TIDAL master beats the Qobuz link's own edition: %s", got)
+	}
+	// GH #114: under a 96 kHz cap, a 24/96 master beats 24/192 (no resample), and the highest under the cap wins.
+	capped := map[string]freelane.Master{"tidal": m(24, 192000), "qobuz": m(24, 96000), "amazon": m(24, 48000)}
+	if got := lab(bestMaster(steps, capped, 96000)); got != "qobuz:hires amazon:hires tidal:hires"+tail {
+		t.Errorf("cap 96k: %s", got)
+	}
+	if got := lab(bestMaster(steps, capped, 0)); got != "tidal:hires qobuz:hires amazon:hires"+tail {
+		t.Errorf("no cap: %s", got)
 	}
 }
 
@@ -628,7 +636,7 @@ func TestLinkMasters(t *testing.T) {
 		t.Fatalf("no link id: report should stand: %v", got)
 	}
 	steps := linkFirst(format.Ladder(format.FLAC24, format.Options{Allow16: true}), link)
-	got := bestMaster(steps, linkMasters(link, freelane.IDs{Qobuz: "999", Quality: q}))
+	got := bestMaster(steps, linkMasters(link, freelane.IDs{Qobuz: "999", Quality: q}), 0)
 	if got[0].Service != "qobuz" {
 		t.Fatalf("the Qobuz link's own edition lost to a report about another edition: %v", got[:3])
 	}

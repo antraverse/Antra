@@ -99,7 +99,8 @@ func isStore(t types.Type) bool {
 
 // TestSecretReadsConfined (Task 13 sweep, widened in fix round 1): only the My Library code touches the
 // credential store. Allowed: internal/secrets, internal/mylib, internal/podcast, internal/legacycfg and
-// app_mylibrary.go. app_import.go may open it to write what it imports (Set/Has), never Get. The check
+// app_mylibrary.go. app_import.go may open it to write what it imports (Set/Has), never Get. app_soulseek.go keeps
+// the Soulseek account there (it hands it to Antra's own slskd only). The check
 // follows types, not names, so a renamed import, constant, variable key or field does not hide a read.
 func TestSecretReadsConfined(t *testing.T) {
 	allowedDir := map[string]bool{"internal/secrets": true, "internal/mylib": true, "internal/podcast": true, "internal/legacycfg": true}
@@ -126,7 +127,7 @@ func TestSecretReadsConfined(t *testing.T) {
 		for _, u := range storeUses(t, imp, fset, d) {
 			file, method, _ := strings.Cut(u, ":")
 			switch {
-			case d == "." && file == "app_mylibrary.go":
+			case d == "." && (file == "app_mylibrary.go" || file == "app_soulseek.go"):
 			case d == "." && file == "app_import.go" && (method == "Open" || method == "Set" || method == "Has"):
 			default:
 				t.Errorf("%s/%s uses the credential store (%s)", d, file, method)

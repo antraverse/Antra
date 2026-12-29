@@ -3,7 +3,7 @@
 // this is the list editing. Pure: no window.go.
 
 /** Go's format.Sources, in the order Settings lists them. */
-export const CUSTOM_SOURCES = ['tidal', 'qobuz', 'amazon', 'deezer', 'apple', 'netease', 'youtube', 'jiosaavn'];
+export const CUSTOM_SOURCES = ['tidal', 'qobuz', 'amazon', 'deezer', 'apple', 'netease', 'youtube', 'jiosaavn', 'soulseek'];
 
 /** Only known sources, once each, in order (what Go keeps). */
 export function cleanOrder(order: unknown): string[] {

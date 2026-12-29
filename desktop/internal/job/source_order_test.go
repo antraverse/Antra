@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/anandprtp/Antra/desktop/internal/direct"
 	"github.com/anandprtp/Antra/desktop/internal/format"
 	"github.com/anandprtp/Antra/desktop/internal/meta"
 )
@@ -133,5 +134,22 @@ func TestAutoReachesQobuz(t *testing.T) {
 	r, err := DownloadTrack(ctx, c, p, tr, cfg16, nil)
 	if err != nil || r.Source != "qobuz" {
 		t.Fatalf("%+v %v", r, err)
+	}
+}
+
+// Soulseek, when switched on, is Auto mode's last step (peers are slow); off or skipped, it is not tried.
+func TestChainSoulseekLast(t *testing.T) {
+	cfg := Config{Format: format.FLAC, Direct: map[string]direct.Source{"soulseek": direct.NewSoulseek(nil)}}
+	steps, _ := cfg.chain()
+	if last := steps[len(steps)-1]; last.Kind != format.Direct || last.Service != "soulseek" {
+		t.Fatalf("last step %+v", last)
+	}
+	cfg.DisabledSources = []string{"soulseek"}
+	if steps, _ := cfg.chain(); steps[len(steps)-1].Service == "soulseek" {
+		t.Fatal("a skipped Soulseek was tried")
+	}
+	cfg.DisabledSources, cfg.Direct = nil, nil
+	if steps, _ := cfg.chain(); steps[len(steps)-1].Service == "soulseek" {
+		t.Fatal("Soulseek tried while off")
 	}
 }
