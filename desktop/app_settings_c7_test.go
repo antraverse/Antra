@@ -53,3 +53,20 @@ func TestC7SettingsKeys(t *testing.T) {
 		t.Fatalf("zero %+v", z)
 	}
 }
+
+// GH #114: max_sample_rate defaults to the source's rate, unknown values fall back, and it reaches the job.
+func TestMaxSampleRateSetting(t *testing.T) {
+	for in, want := range map[string]string{`{}`: "original", `{"max_sample_rate":" 48K "}`: "48k", `{"max_sample_rate":"96k"}`: "96k", `{"max_sample_rate":"44k"}`: "original"} {
+		var s Settings
+		if err := json.Unmarshal([]byte(in), &s); err != nil {
+			t.Fatal(err)
+		}
+		s.normalize()
+		if s.MaxSampleRate != want {
+			t.Errorf("%s: %q, want %q", in, s.MaxSampleRate, want)
+		}
+	}
+	if maxRates["original"] != 0 || maxRates["96k"] != 96000 || maxRates["48k"] != 48000 {
+		t.Fatalf("%v", maxRates)
+	}
+}

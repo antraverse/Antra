@@ -38,6 +38,7 @@ type Settings struct {
 	PreferExplicit bool   `json:"prefer_explicit"`
 	StrictMatching bool   `json:"strict_matching"`
 	Allow16        bool   `json:"allow_16bit_fallback"`
+	MaxSampleRate  string `json:"max_sample_rate"` // original | 96k | 48k (GH #114)
 
 	FolderStructureTemplate     string `json:"folder_structure_template"`
 	AlbumTrackFilenameTemplate  string `json:"album_track_filename_template"`
@@ -102,11 +103,13 @@ type Settings struct {
 }
 
 // ladderSources are the ids disabled_sources may name.
+var maxRates = map[string]int{"96k": 96000, "48k": 48000}
+
 var ladderSources = []string{"deezer", "tidal", "amazon", "qobuz", "apple", "youtube", "jiosaavn", "netease", "netease_flac"}
 
 func defaultSettings() Settings {
 	d := naming.Defaults()
-	return Settings{Format: string(format.FLAC), PreferExplicit: true, Allow16: true,
+	return Settings{Format: string(format.FLAC), PreferExplicit: true, Allow16: true, MaxSampleRate: "original",
 		FolderStructureTemplate: d.FolderStructureTemplate, AlbumTrackFilenameTemplate: d.AlbumTrackFilenameTemplate,
 		SingleTrackFilenameTemplate: d.SingleTrackFilenameTemplate, SingleTrackStructure: d.SingleTrackStructure,
 		MultiDiscHandling: d.MultiDiscHandling, TrackNumberPadding: d.TrackNumberPadding,
@@ -163,6 +166,7 @@ func (s *Settings) normalize() {
 		type plain Settings // not Settings: its UnmarshalJSON would reset the other keys
 		json.Unmarshal(p, (*plain)(s))
 	}
+	s.MaxSampleRate = oneOf(s.MaxSampleRate, d.MaxSampleRate, "original", "96k", "48k")
 	s.LibraryMode = oneOf(s.LibraryMode, d.LibraryMode, "smart_dedup", "full_albums")
 	s.PlaylistStorageMode = oneOf(s.PlaylistStorageMode, d.PlaylistStorageMode, "playlist_folder", "library")
 	s.PlaylistPruneOrphans = oneOf(s.PlaylistPruneOrphans, d.PlaylistPruneOrphans, "ask", "auto", "off")
@@ -360,7 +364,7 @@ func (a *App) jobConfigFor(st Settings) (job.Config, string) {
 		Prune: st.PlaylistPruneOrphans,
 		Post: postcmd.Config{Enabled: st.PostCommandEnabled, Confirmed: st.PostCommandConfirmed, Template: st.PostCommand,
 			Mode: st.PostCommandMode, Timeout: time.Duration(st.PostCommandTimeout) * time.Second}}
-	cfg := job.Config{Format: format.Parse(st.Format), Allow16: st.Allow16, PreferExplicit: st.PreferExplicit, Strict: st.StrictMatching, FFmpeg: ff, DisabledSources: st.DisabledSources, SourceOrder: st.customOrder(),
+	cfg := job.Config{Format: format.Parse(st.Format), Allow16: st.Allow16, MaxRate: maxRates[st.MaxSampleRate], PreferExplicit: st.PreferExplicit, Strict: st.StrictMatching, FFmpeg: ff, DisabledSources: st.DisabledSources, SourceOrder: st.customOrder(),
 		Direct: src, Files: files, Root: st.Library, HTTP: meta.Client()}
 	if st.FetchLyrics {
 		cfg.Lyrics = a.lyricsFetcher()

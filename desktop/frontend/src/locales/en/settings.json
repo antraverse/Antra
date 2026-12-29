@@ -88,5 +88,8 @@
   "sync_pl_failed": "{name} could not be checked. It will be tried again next time.",
   "import": "Import from the old Antra",
   "import_help": "Bring over settings, history, tracked playlists and My Library accounts. The old files are not changed.",
-  "import_button": "Import…"
+  "import_button": "Import…",
+  "report": "Report an issue",
+  "report_help": "Opens a new GitHub issue with the app version, your system and the last log lines filled in. Keys, tokens, emails and your home folder are taken out. Nothing is sent until you submit it.",
+  "report_button": "Report on GitHub…"
 }

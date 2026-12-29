@@ -20,6 +20,7 @@ const (
 	acceptThreshold  = 0.70 // resolver.ACCEPT_THRESHOLD
 	strictThreshold  = 0.85
 	explicitPenalty  = 0.20 // resolver._explicit_penalty
+	editionPenalty   = 0.10 // remastered vs original, when the wanted edition says which (GH #91)
 	versionMismatchC = 0.40 // VERSION_MISMATCH_CAP
 	wrongArtistCap   = 0.50 // WRONG_ARTIST_CAP
 )
@@ -52,6 +53,8 @@ var (
 	cleanRe   = regexp.MustCompile(`(?i)\b(radio\s*edit|clean(\s+(version|edit|mix))?|edited(\s+version)?|censored)\b`) // resolver._CLEAN_VERSION_RE
 	tributeRe = regexp.MustCompile(`(?i)\b(karaoke|tribute|cover(s| band| version)?|in the style of|made famous|vitamin string quartet|rockabye baby|kidz bop|party tyme|ameritz|8[- ]?bit arcade|lullaby|music box|sleep baby|piano dreamers)\b`)
 )
+
+var remasterRe = regexp.MustCompile(`(?i)\bremaster(ed|ing)?\b`)
 
 // versionMarkerClasses is _VERSION_MARKER_CLASSES.
 var markerNames = []string{"instrumental", "tribute", "acapella", "live", "acoustic", "remix", "altered", "demo", "rerecording", "orchestral"}
@@ -486,6 +489,7 @@ func Pick(t meta.Track, cs []Candidate, o Opts) (int, bool) {
 		diff int
 	}
 	var ok []sc
+	wantRemaster := remasterRe.MatchString(queryTitle(t) + " " + t.Album)
 	for i, c := range cs {
 		if SevereDurationMismatch(t.DurationMs, c.DurationMs) {
 			continue
@@ -498,6 +502,9 @@ func Pick(t meta.Track, cs []Candidate, o Opts) (int, bool) {
 		if o.PreferExplicit && ((t.Explicit != nil && *t.Explicit && c.Explicit != nil && !*c.Explicit) ||
 			(cleanRe.MatchString(uword(c.Title)) && !cleanRe.MatchString(uword(queryTitle(t))))) { // a clean/radio edit by its title
 			rank -= explicitPenalty
+		}
+		if remasterRe.MatchString(c.Title) != wantRemaster { // ranks only: a lone other edition still matches
+			rank -= editionPenalty
 		}
 		d := math.MaxInt32 // unknown duration loses ties
 		if t.DurationMs > 0 && c.DurationMs > 0 {

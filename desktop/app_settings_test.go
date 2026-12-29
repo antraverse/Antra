@@ -8,7 +8,7 @@ import (
 
 // tableDefaults is the Settings table of the C5 plan, key by key.
 func tableDefaults(lib string) Settings {
-	return Settings{Library: lib, Format: "flac", PreferExplicit: true, Allow16: true,
+	return Settings{Library: lib, Format: "flac", PreferExplicit: true, Allow16: true, MaxSampleRate: "original",
 		FolderStructureTemplate: "{album_artist}/{year} - {album}/", AlbumTrackFilenameTemplate: "{track} - {title}",
 		SingleTrackFilenameTemplate: "{artist} - {title}", SingleTrackStructure: "album", MultiDiscHandling: "prefix",
 		TrackNumberPadding: 2, IllegalCharacterReplacement: "_", WhitespaceHandling: "preserve",

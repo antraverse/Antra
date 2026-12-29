@@ -96,6 +96,31 @@ func needsDown(f format.Format, bits, rate int) bool {
 	return f.Bits() == 16 && (bits > 16 || bits == 0 || rate > 48000)
 }
 
+// capRate is the rate a lossless file at rate is kept at under max (0 = no cap): the highest rate of its own family
+// (44.1 kHz or 48 kHz multiples) not over max, so 176.4 kHz under 96 kHz becomes 88.2 kHz (GH #114).
+func capRate(rate, max int) int {
+	if max <= 0 || rate <= max {
+		return rate
+	}
+	base := 48000
+	if rate%44100 == 0 {
+		base = 44100
+	}
+	r := base
+	for r*2 <= max {
+		r *= 2
+	}
+	return r
+}
+
+// rateCap is the cap for f: the user's, and never over 48 kHz for a 16-bit target (the 16-bit rule).
+func rateCap(cfg Config) int {
+	if cfg.Format.Bits() == 16 && (cfg.MaxRate == 0 || cfg.MaxRate > 48000) {
+		return 48000
+	}
+	return cfg.MaxRate
+}
+
 // only16 is a 24-bit target (FLAC or ALAC) without the 16-bit fallback: a body under 24 bits (or unknown) is refused.
 func only16(cfg Config, bits int) error {
 	if cfg.Format.Bits() != 24 || cfg.Allow16 {
@@ -188,7 +213,7 @@ func prepareFile(ctx context.Context, cfg Config, t meta.Track, source, part str
 		if err := only16(cfg, bits); err != nil {
 			return "", "", 0, 0, 0, err
 		}
-		if !needsDown(f, bits, rate) {
+		if !needsDown(f, bits, rate) && capRate(rate, rateCap(cfg)) == rate {
 			return part, losslessLabel("FLAC", bits, rate), bits, rate, 0, nil
 		}
 	}
@@ -216,20 +241,17 @@ func prepareFile(ctx context.Context, cfg Config, t meta.Track, source, part str
 		if err := only16(cfg, bits); err != nil {
 			return "", "", 0, 0, 0, err
 		}
-		if needsDown(f, bits, rate) {
+		down, to := needsDown(f, bits, rate), capRate(rate, rateCap(cfg))
+		if down || to != rate {
 			j.Codec = enc.codec
-			if bits > 16 || bits == 0 {
+			if down && (bits > 16 || bits == 0) {
 				j.SampleFmt, bits = "s16", 16
 				if enc.codec == "alac" { // FFmpeg's ALAC encoder refuses s16 ("not supported"): planar only
 					j.SampleFmt = "s16p"
 				}
 			}
-			if rate > 48000 {
-				j.Rate = 48000
-				if rate%44100 == 0 {
-					j.Rate = 44100
-				}
-				rate = j.Rate
+			if to != rate {
+				j.Rate, rate = to, to
 			}
 		} else if in.Codec == enc.probe {
 			j.Codec = "copy"
