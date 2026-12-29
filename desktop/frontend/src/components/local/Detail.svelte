@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Upgrade from './Upgrade.svelte';
   // An open release (from Antra-GO's library Detail, without verdicts, likes and upgrades): its own light behind the header,
   // the title, Play / Shuffle / Show in folder, and every file playable from disk.
   import Icon from '../ui/Icon.svelte';
@@ -42,6 +43,7 @@
           <button class="btn primary" disabled={status !== 'ok' || !tracks.length} onclick={() => onplay(0)}><Icon name="play" size={16} strokeWidth={0} class="solid" />{t('local.play')}</button>
           <button class="btn" disabled={status !== 'ok' || tracks.length < 2} onclick={onshuffle}>{t('local.shuffle')}</button>
           <button class="btn quiet" onclick={() => onfolder(r.id)}><Icon name="folder" size={16} />{t('local.show_folder')}</button>
+          {#if r.kind === 'album'}<Upgrade id={r.id} />{/if}
         </div>
       </div>
     </div>
