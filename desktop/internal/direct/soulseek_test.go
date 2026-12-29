@@ -93,6 +93,8 @@ func TestSoulseekPicksMatchesAndFallsBack(t *testing.T) {
 		{Username: "slow", QueueLength: 50, Files: []slskd.File{file(`Music\Daft Punk\Discovery\01 - One More Time.flac`, 320, 16, 100)}},
 		{Username: "bad", HasFreeUploadSlot: true, Files: []slskd.File{file(`@@x\Daft Punk - Discovery (2001)\01. Daft Punk - One More Time.flac`, 321, 24, 200)}},
 		{Username: "good", HasFreeUploadSlot: true, QueueLength: 1, Files: []slskd.File{file(`D:/Share/Daft Punk/Discovery [24-96]/01 One More Time.flac`, 320, 24, 300)}},
+		{Username: "drum", HasFreeUploadSlot: true, Files: []slskd.File{file(`Daft Punk\Discovery (Drumless Edition)\01 - One More Time.flac`, 320, 24, 9)}},
+		{Username: "live", HasFreeUploadSlot: true, Files: []slskd.File{file(`Daft Punk\Alive 2007 (Live)\01 - One More Time.flac`, 320, 24, 9)}},
 		{Username: "kara", HasFreeUploadSlot: true, Files: []slskd.File{file(`Karaoke\Daft Punk\One More Time (Karaoke Version).flac`, 320, 24, 1)}},
 		{Username: "wrong", HasFreeUploadSlot: true, Files: []slskd.File{file(`Other Band\Hits\01 - One More Time.flac`, 320, 24, 1)}},
 		{Username: "mp3", HasFreeUploadSlot: true, Files: []slskd.File{{Filename: `Daft Punk\Discovery\01 - One More Time.mp3`, Size: 1, Length: 320, BitRate: 320}}},

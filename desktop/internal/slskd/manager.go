@@ -417,7 +417,13 @@ func (m *Manager) writeConfig(st state, user, pass string) error {
 			return err
 		}
 	}
-	slash := filepath.ToSlash
+	// native, absolute, clean: slskd refuses a path that Path.GetFullPath would change ("C:/x" on Windows)
+	native := func(p string) string {
+		if a, err := filepath.Abs(p); err == nil {
+			return a
+		}
+		return filepath.Clean(p)
+	}
 	yml := strings.Join([]string{
 		"instance_name: " + q("antra"),
 		"remote_configuration: false",
@@ -425,8 +431,8 @@ func (m *Manager) writeConfig(st state, user, pass string) error {
 		"  no_logo: true",
 		"  no_version_check: true",
 		"directories:",
-		"  downloads: " + q(slash(m.Downloads())),
-		"  incomplete: " + q(slash(filepath.Join(m.dir, "incomplete"))),
+		"  downloads: " + q(native(m.Downloads())),
+		"  incomplete: " + q(native(filepath.Join(m.dir, "incomplete"))),
 		"soulseek:",
 		"  username: " + q(user),
 		"  password: " + q(pass),

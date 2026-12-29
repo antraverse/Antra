@@ -278,6 +278,8 @@ func (a *App) SetSettings(s Settings) error {
 	}
 	if !s.SoulseekEnabled { // switched off: slskd stops now, not at quit
 		a.stopSoulseek()
+	} else {
+		a.warmSoulseek()
 	}
 	return nil
 }

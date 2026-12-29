@@ -22,11 +22,14 @@ type Client struct {
 	Base string // http://127.0.0.1:port
 	key  string
 	hc   *http.Client
+
+	backoff  time.Duration // between enqueue retries, times the attempt (capped at 8x)
+	stallMax time.Duration // how long an enqueue waits out a stalled Soulseek server
 }
 
 // NewClient talks to base with key. Loopback only: no proxy.
 func NewClient(base, key string) *Client {
-	return &Client{Base: strings.TrimRight(base, "/"), key: key,
+	return &Client{Base: strings.TrimRight(base, "/"), key: key, backoff: 2 * time.Second, stallMax: 8 * time.Minute,
 		hc: &http.Client{Transport: &http.Transport{Proxy: nil}, Timeout: 20 * time.Second}}
 }
 
@@ -151,8 +154,26 @@ func (c *Client) Responses(ctx context.Context, id string) ([]Response, error) {
 	return rs, err
 }
 
-// DeleteSearch forgets a search (slskd keeps every search otherwise).
+// StopSearch ends a running search and waits (up to 5 s) for slskd to finish it: its responses are
+// only saved, and readable, once a search is complete.
+func (c *Client) StopSearch(ctx context.Context, id string) {
+	path := "/searches/" + url.PathEscape(id)
+	if st, err := c.Search(ctx, id); err != nil || st.IsComplete {
+		return
+	}
+	c.do(ctx, http.MethodPut, path, nil, nil)
+	for i := 0; i < 25; i++ {
+		if st, err := c.Search(ctx, id); err != nil || st.IsComplete {
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
+
+// DeleteSearch forgets a finished search (slskd keeps every search otherwise; deleting a running one
+// makes slskd fail its own bookkeeping with "affected 0 row(s)").
 func (c *Client) DeleteSearch(ctx context.Context, id string) error {
+	c.StopSearch(ctx, id)
 	return c.do(ctx, http.MethodDelete, "/searches/"+url.PathEscape(id), nil, nil)
 }
 
@@ -181,14 +202,19 @@ func (c *Client) Enqueue(ctx context.Context, user string, f File) (Transfer, er
 	path := "/transfers/downloads/" + url.PathEscape(user)
 	body := []map[string]any{{"filename": f.Filename, "size": f.Size}}
 	var err error
-	for try := 0; try < 5; try++ { // 429: slskd takes one enqueue at a time
-		if err = c.do(ctx, http.MethodPost, path, body, &out); !IsStatus(err, http.StatusTooManyRequests) {
+	for try, end := 0, time.Now().Add(c.stallMax); ; try++ {
+		err = c.do(ctx, http.MethodPost, path, body, &out)
+		// 429: slskd takes one enqueue at a time. 500 "wait timed out": the Soulseek server did not answer the
+		// peer-address lookup. Seen live: after a login the server can ignore those for minutes, for every
+		// peer alike, so this waits it out here instead of spending the fallback peers on it.
+		stalled := IsStatus(err, http.StatusInternalServerError) && strings.Contains(err.Error(), "timed out")
+		if (!IsStatus(err, http.StatusTooManyRequests) && !stalled) || time.Now().After(end) {
 			break
 		}
 		select {
 		case <-ctx.Done():
 			return Transfer{}, ctx.Err()
-		case <-time.After(time.Duration(try+1) * time.Second):
+		case <-time.After(min(time.Duration(try+1)*c.backoff, 8*c.backoff)):
 		}
 	}
 	if err != nil {

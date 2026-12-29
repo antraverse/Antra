@@ -90,6 +90,9 @@ func TestConfigQuotesEverything(t *testing.T) {
 			t.Errorf("missing %q in\n%s", want, y)
 		}
 	}
+	if dl := filepath.Join(m.dir, "downloads"); !strings.Contains(y, "  downloads: "+q(dl)) || !filepath.IsAbs(dl) {
+		t.Errorf("downloads must be the native absolute path %q (slskd refuses C:/x on Windows):\n%s", dl, y)
+	}
 	if strings.Count(y, "\nweb:") != 1 {
 		t.Errorf("the password opened a second web block:\n%s", y)
 	}
