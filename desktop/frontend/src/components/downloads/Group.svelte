@@ -10,8 +10,9 @@
   import { lightFor, localLight } from '../../lib/light';
   import { t } from '../../lib/i18n';
 
-  let { job, paused, paceMs = 0, sinceMs = 0, speeds = {}, oncancel, onretry, onretryfailed, ondismiss, onshow, onsummary, onexport }: {
-    job: Job; paused: boolean; paceMs?: number; sinceMs?: number; speeds?: Record<string, number>;
+  // `open` (the track list) is the view's, so Show all / Hide all can set every job at once (issue 113)
+  let { job, paused, open = false, ontoggle, paceMs = 0, sinceMs = 0, speeds = {}, oncancel, onretry, onretryfailed, ondismiss, onshow, onsummary, onexport }: {
+    job: Job; paused: boolean; open?: boolean; ontoggle: (id: string, open: boolean) => void; paceMs?: number; sinceMs?: number; speeds?: Record<string, number>;
     oncancel: (id: string) => void; onretry: (id: string) => void; onretryfailed: (id: string) => void; ondismiss: (id: string) => void;
     onshow: (id: string) => void; onsummary: (id: string) => void; onexport: (id: string, format: string) => void;
   } = $props();
@@ -19,7 +20,6 @@
   const c = $derived(jobCounts(job));
   const progress = $derived(jobProgress(job));
   const over = $derived(finished(job));
-  let open = $state(false);
   let anchor = $state<HTMLElement | null>(null);
   const compact = $derived(job.state === 'queued' && c.saved === 0);
   const art = $derived(job.art.startsWith('https://') ? job.art : '');
@@ -58,7 +58,7 @@
       <p class="t-14 line" class:bad={over && c.failed > 0} class:live={!!c.running && !paused}><bdi>{line}</bdi></p>
       {#if src}<p class="t-12 src num">{src}</p>{/if}
       <div class="acts">
-        {#if job.rows.length}<button class="btn quiet tog" aria-expanded={open} aria-controls="r-{job.id}" onclick={() => (open = !open)}>
+        {#if job.rows.length}<button class="btn quiet tog" aria-expanded={open} aria-controls="r-{job.id}" onclick={() => ontoggle(job.id, !open)}>
           {open ? t('downloads.job.hide') : t('downloads.job.show', { count: c.total })}<Icon name="chevron-down" size={16} class={open ? 'up' : ''} />
         </button>{/if}
         {#if !over}<button class="btn quiet" aria-label={t('downloads.job.cancel_label', { name: job.name })} onclick={() => oncancel(job.id)}>{t('downloads.job.cancel')}</button>{/if}

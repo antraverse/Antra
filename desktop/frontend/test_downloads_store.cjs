@@ -17,13 +17,14 @@ const stub = {
   },
 };
 (async () => {
-const out = await esbuild.build({ entryPoints: [path.join(__dirname, 'src/views/Downloads/store.ts')], bundle: true, format: 'cjs', platform: 'node',
+// one bundle, so the test flips the same summaryAuto store the queue store reads (issue 113)
+const out = await esbuild.build({ stdin: { contents: "export * from './src/views/Downloads/store'; export { summaryAuto } from './src/lib/queuePrefs';", resolveDir: __dirname, loader: 'ts' }, bundle: true, format: 'cjs', platform: 'node',
   write: false, absWorkingDir: __dirname, logLevel: 'silent', plugins: [stub], define: { 'import.meta.glob': '__glob' } });
 const g = { module: { exports: {} }, console, Math, Object, Array, Set, Map, Promise, JSON, Number, String, Date, Intl, setTimeout, clearTimeout,
   AbortController, __glob: () => files, __plays: 0, __calls: [], __snap: null };
 g.globalThis = g; g.exports = g.module.exports;
 vm.runInNewContext(out.outputFiles[0].text, g, {});
-const { downloads, unseen } = g.module.exports;
+const { downloads, unseen, summaryAuto } = g.module.exports;
 const D = (() => { // pure helpers from the same lib the view uses
   const o = esbuild.buildSync({ entryPoints: [path.join(__dirname, 'src/lib/downloads.ts')], bundle: true, format: 'cjs', platform: 'node', write: false,
     absWorkingDir: __dirname, logLevel: 'silent', define: { 'import.meta.glob': '__glob' } });
@@ -57,6 +58,18 @@ let seen; unseen.subscribe((v) => (seen = v));
   g.__snap = S([J('k1', 'done', { Done: 0, Skipped: 2 }), J('k2', 'running')]); await downloads.refresh();
   g.__snap = S([J('k1', 'done', { Done: 0, Skipped: 2 }), J('k2', 'done', { Done: 1 })]); await downloads.refresh();
   ok('an end that saved plays', g.__plays === 2, g.__plays);
+  // issue 113: summary off -> an ended job is not queued to open by itself (its Summary button still works); the sound still plays;
+  // a job that asks about tracks a playlist lost still opens
+  summaryAuto.set(false); unseen.set([]);
+  g.__snap = S([J('m1', 'running'), J('m2', 'running')]); await downloads.refresh();
+  const orphan = { ...J('m2', 'done', { Done: 1, Orphans: ['x.flac'] }), orphan_set: 'o1' };
+  g.__snap = S([J('m1', 'done', { Done: 1 }), orphan]); await downloads.refresh();
+  ok('summary off: only the orphan decision is unseen', seen.join() === 'm2', seen);
+  ok('summary off: the sound still plays', g.__plays === 3, g.__plays);
+  summaryAuto.set(true); unseen.set([]);
+  g.__snap = S([J('m3', 'running')]); await downloads.refresh();
+  g.__snap = S([J('m3', 'done', { Done: 1 })]); await downloads.refresh();
+  ok('summary back on: the next end opens again', seen.join() === 'm3', seen);
   console.log(fail ? `downloads store: ${fail}/${n} failed` : `downloads store: ${n}/${n} ok`);
   process.exitCode = fail ? 1 : 0;
 })();

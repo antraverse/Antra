@@ -11,8 +11,9 @@
   import EpisodePicker from '../../components/podcast/EpisodePicker.svelte';
   import LogPanel from '../../components/downloads/LogPanel.svelte';
   import SummaryDialog from '../../components/downloads/SummaryDialog.svelte';
-  import { downloads, unseen } from './store';
-  import { banner, finished, linkErrorCopy, artistPaste, createPace, createRates, nextSummary, afterClose, deleteOutcome, queueErrorCopy } from '../../lib/downloads';
+  import { downloads, unseen, expanded } from './store';
+  import { tracksOpen } from '../../lib/queuePrefs';
+  import { banner, finished, linkErrorCopy, artistPaste, createPace, createRates, nextSummary, afterClose, deleteOutcome, queueErrorCopy, isOpen, listed, allOpen, setAll } from '../../lib/downloads';
   import { pickLibrary, previewLinks, pickPlaylistFile, cancelPreview, onPreviewProgress, downloadSelection, type PreviewResult, type ReleaseView } from '../../lib/account';
   import { stopPreview } from '../../lib/player.svelte';
   import { ShowInFolder, ExportTracklist, DeleteOrphans, DismissOrphans, ClipboardGetText } from '../../lib/api';
@@ -102,6 +103,9 @@
   const waiting = $derived($queue.jobs.filter((j) => !finished(j)));
   const left = $derived(waiting.reduce((a, j) => a + Math.max(0, j.counts.total - j.counts.done - j.counts.skipped - j.counts.failed), 0));
   const anyFinished = $derived($queue.jobs.some(finished));
+  // issue 113: one button opens or closes every job's track list
+  const anyListed = $derived(listed($queue.jobs).length > 0);
+  const everyOpen = $derived(allOpen($queue.jobs, $expanded, $tracksOpen));
   const b = $derived(banner($queue));
   $effect(() => {
     if (!running || $queue.paused) return;
@@ -202,6 +206,7 @@
       <div class="tools">
         {#if $queue.paused}{#if $queue.reason !== 'unreadable'}<button class="btn quiet" onclick={() => downloads.resume()}><Icon name="play" size={16} />{t('downloads.queue.resume')}</button>{/if}
         {:else if waiting.length}<button class="btn quiet" onclick={() => downloads.pause()}><Icon name="pause" size={16} />{t('downloads.queue.pause')}</button>{/if}
+        {#if anyListed}<button class="btn quiet" onclick={() => expanded.set(setAll($queue.jobs, !everyOpen))}>{everyOpen ? t('downloads.queue.hide_all') : t('downloads.queue.show_all')}</button>{/if}
         {#if anyFinished}<button class="btn quiet" onclick={() => downloads.clearFinished()}>{t('downloads.queue.clear')}</button>{/if}
         {#if waiting.length}<button class="btn quiet" onclick={() => (confirming = true)}>{t('downloads.queue.cancel_all')}</button>{/if}
         <button class="btn quiet" onclick={() => (logOpen = true)}><Icon name="lyrics" size={16} />{t('downloads.queue.log')}</button>
@@ -209,7 +214,8 @@
     </header>
     {#each $queue.jobs as job (job.id)}
       <div class="item" out:fade={{ duration: 200 }}>
-        <Group {job} paused={$queue.paused} paceMs={job.state === 'running' ? paceMs : 0} sinceMs={job.state === 'running' ? pace.since(now) : 0}
+        <Group {job} paused={$queue.paused} open={isOpen($expanded, job.id, $tracksOpen)} ontoggle={(id, v) => expanded.update((m) => ({ ...m, [id]: v }))}
+          paceMs={job.state === 'running' ? paceMs : 0} sinceMs={job.state === 'running' ? pace.since(now) : 0}
           speeds={job.state === 'running' ? speeds : {}} oncancel={(id) => downloads.cancel(id)} onretry={(id) => downloads.retry(id)}
           onretryfailed={(id) => downloads.retryFailed(id)} ondismiss={(id) => downloads.dismiss(id)} onshow={(id) => void folder(id)}
           onsummary={(id) => (opened = id)} onexport={(id, f) => void exportJob(id, f)} />

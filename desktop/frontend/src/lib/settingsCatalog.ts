@@ -17,7 +17,7 @@ export const AREAS = [
   { id: 'tags', label: 'Tags & covers', lead: 'What is written into each file, and the pictures saved beside it.' },
   { id: 'lyrics', label: 'Lyrics & extras', lead: 'Lyrics, loudness, checks and extra files.' },
   { id: 'after', label: 'After download', lead: 'Run your own command when a download finishes.' },
-  { id: 'appearance', label: 'Appearance', lead: 'How Antra looks, moves and sounds.' },
+  { id: 'appearance', label: 'Appearance', lead: 'How Antra looks, moves and sounds, and what the download queue shows.' },
   { id: 'account', label: 'Account', lead: 'Your sign-in and the connection to Antra.' },
   { id: 'about', label: 'About', lead: '' },
 ] as const;
@@ -152,6 +152,8 @@ export const CATALOG: SettingRow[] = [
   { key: 'motion', area: 'appearance', label: 'Motion', kind: 'app' },
   { key: 'sounds', area: 'appearance', label: 'Sounds', kind: 'app' },
   { key: 'sound_volume', area: 'appearance', label: 'Sound volume', kind: 'app' },
+  { key: 'summary_popup', area: 'appearance', label: 'Summary when a download ends', kind: 'app', help: 'Open the summary by itself when a download finishes. Off: open it from the Summary button on the download.' },
+  { key: 'tracks_open', area: 'appearance', label: 'Show tracks for new downloads', kind: 'app', help: 'New downloads in the queue show their track list open.' },
 ];
 
 /** `area#key` (a palette jump) -> its parts; an unknown area gives the first one. */

@@ -270,8 +270,22 @@ export const pruneUnseen = (unseen: string[], jobs: Job[]) => unseen.filter((id)
  *  Each job card keeps its own Summary button. */
 export const afterClose = (unseen: string[], id: string | undefined, opened: boolean, jobs: Job[]) => {
   const left = pruneUnseen(unseen.filter((x) => x !== id), jobs);
-  return opened ? left : left.filter((x) => jobs.some((j) => j.id === x && j.orphan_set && j.summary?.Orphans?.length));
+  return opened ? left : left.filter((x) => jobs.some((j) => j.id === x && needsDecision(j)));
 };
+/** Is this job's track list open: the user's own choice for it, else the "open by default" preference (issue 113). */
+export const isOpen = (open: Record<string, boolean>, id: string, byDefault: boolean) => open[id] ?? byDefault;
+/** Jobs that have a track list to show or hide. */
+export const listed = (jobs: Job[]) => jobs.filter((j) => j.rows.length > 0);
+/** Every listed job open? Drives the Show all / Hide all label. */
+export const allOpen = (jobs: Job[], open: Record<string, boolean>, byDefault: boolean) =>
+  listed(jobs).every((j) => isOpen(open, j.id, byDefault));
+/** Show all / Hide all: every job in the queue set one way (ids of jobs no longer queued are dropped). */
+export const setAll = (jobs: Job[], on: boolean): Record<string, boolean> => Object.fromEntries(jobs.map((j) => [j.id, on]));
+/** A job whose summary still asks something (delete the tracks a playlist lost): it opens even with the summary off. */
+export const needsDecision = (j: Job) => !!(j.orphan_set && j.summary?.Orphans?.length);
+/** Ids of just-ended jobs whose summary should open by itself: all of them, or with the summary off (issue 113) only
+ *  those that need a decision. */
+export const toShow = (ended: Job[], auto: boolean) => ended.filter((j) => auto || needsDecision(j)).map((j) => j.id);
 
 /** Toast for a DeleteOrphans result. Go rejects a partial delete with "N file(s) could not be removed" and drops its count, so the
  *  deleted count is the set size minus N. Never shows the raw error. */

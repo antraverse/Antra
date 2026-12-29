@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Settings > Appearance: theme mode, the named colour themes, motion tier, Artwork theme, font, sounds, custom colours. Everything here is an
+  // Settings > Appearance: theme mode, the named colour themes, motion tier, Artwork theme, font, sounds, the download summary and
+  // track lists (issue 113), custom colours. Everything here is an
   // app-only setting kept in localStorage (C6-R13), never in settings.json.
   import { themePref, setThemePref, THEMES, type ThemePref } from '../../lib/theme';
   import Icon from '../ui/Icon.svelte';
@@ -8,6 +9,7 @@
   import { artworkTheme, setArtworkTheme } from '../../lib/artworkTheme';
   import { SOUNDS, getSound, setSound, getSoundVol, setSoundVol, type SoundName } from '../../lib/palette';
   import { preview } from '../../lib/sfx';
+  import { summaryAuto, tracksOpen } from '../../lib/queuePrefs';
   import { t } from '../../lib/i18n';
   import Row from './Row.svelte';
   import Segmented from './Segmented.svelte';
@@ -16,7 +18,7 @@
 
   let motion = $state<MotionPref>(getMotionPref());
   let sound = $state<SoundName>(getSound()), vol = $state(getSoundVol());
-  let saved = $state({ theme: 0, motion: 0, art: 0, font: 0, sound: 0, colours: 0 });
+  let saved = $state({ theme: 0, motion: 0, art: 0, font: 0, sound: 0, colours: 0, summary: 0, tracks: 0 });
 
   const readTheme = () => { try { return localStorage.getItem(THEME_KEY) || ''; } catch { return ''; } };
   let themeText = $state(readTheme());
@@ -113,6 +115,14 @@
     <span class="ink-3">{t('palette.appearance.volume_value', { value: vol })}</span>
   </label>
   <div class="tacts"><button class="btn quiet" disabled={sound === 'off'} onclick={() => sound !== 'off' && preview(sound, vol)}>{A('volume_preview')}</button></div>
+</Row>
+
+<Row label={A('summary')} help={A('summary_help')} saved={saved.summary}>
+  <Switch label={A('summary_switch')} checked={$summaryAuto} onchange={(v) => { summaryAuto.set(v); saved.summary++; }} />
+</Row>
+
+<Row label={A('tracks')} help={A('tracks_help')} saved={saved.tracks}>
+  <Switch label={A('tracks_switch')} checked={$tracksOpen} onchange={(v) => { tracksOpen.set(v); saved.tracks++; }} />
 </Row>
 
 <Row label={A('colours')} help={A('colours_help')} saved={saved.colours}>
