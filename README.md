@@ -8,8 +8,8 @@
 </a>
 
 <p align="center">
-  <strong>Antra builds your music library from links.</strong><br>
-  Paste an album, playlist or track from Spotify, Apple Music, Tidal, Qobuz, Deezer, Amazon Music, YouTube Music or SoundCloud. Antra finds a lossless copy, tags it, and files it in your music folder.
+  <strong>Antra builds your lossless music library.</strong><br>
+  Paste a link from Spotify, Apple Music, Tidal, Qobuz, Deezer, Amazon Music, YouTube Music or SoundCloud, search for any artist, album or track, or browse the charts in Discover. Antra finds a lossless copy, tags it, and files it in your music folder.
 </p>
 
 <p align="center">
@@ -67,6 +67,10 @@ Paste one link or many. Antra shows the cover, every track and its length before
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/preview-dark.webp">
   <img src="assets/readme/preview-light.webp" width="100%" alt="A pasted album link previewed: cover, title, composer, and nine selectable tracks with play buttons and lengths, above a Download now button.">
 </picture>
+
+### Search and discover
+
+No link? Search for an artist, album or track by name, or open **Discover** to browse the top albums by country and genre. Every result opens the same preview, and an artist opens their full discography.
 
 ### Download in the format you want
 
@@ -147,7 +151,13 @@ Antra takes real time to build and keep running. If it is useful to you, you can
 
 ## Contributing
 
-I am not looking for contributions at the moment, and pull requests may not be merged. If you find a bug or have an idea, [open an issue](https://github.com/antraverse/Antra/issues) and I will look at it when I can.
+Contributions are welcome: bug reports, fixes, features and docs. Read the **[contributing guide](CONTRIBUTING.md)** before you start. It covers how to set up the app, run the tests, and send a pull request.
+
+- **Found a bug?** [Open an issue](https://github.com/antraverse/Antra/issues/new) with your Antra version, your system, the link you used and what happened.
+- **Have an idea?** Open an issue first, so we can agree on it before you write the code.
+- **Want to help?** Look for issues labelled [`good first issue`](https://github.com/antraverse/Antra/labels/good%20first%20issue) or [`help wanted`](https://github.com/antraverse/Antra/labels/help%20wanted), or ask on [Discord](https://discord.gg/gAJ3QymUta).
+
+Every merged contribution is credited in the release notes.
 
 ## Disclaimer
 
