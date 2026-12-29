@@ -73,6 +73,7 @@ type Server struct {
 	TidalBody   map[string]any            // "<kind>/<id>" -> answer of /tidal/<kind>/<id> (missing = 404)
 	QobuzBody   map[string]any            // "<kind>/<id>" -> answer of /qobuz/<kind>/<id> (missing = 404)
 	Slow        time.Duration             // every answer waits this long before its headers (set before requests)
+	RemoteCfg   map[string][]byte         // F6: "config.json" / "config.json.sig" served to signed requests (missing = 404)
 
 	devices map[string]*device
 	tokens  map[string]token
@@ -268,6 +269,13 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case path == "/go/v1/free/renew":
 		reply(w, 200, s.mint(dev.ID))
+	case path == "/go/v1/free/config.json" || path == "/go/v1/free/config.json.sig":
+		b, ok := s.RemoteCfg[strings.TrimPrefix(path, "/go/v1/free/")]
+		if !ok {
+			errReply(w, 404, "not_found", 0)
+			return
+		}
+		w.Write(b)
 	case path == "/go/v1/free/me":
 		var devs []map[string]any
 		for _, d := range s.devices {

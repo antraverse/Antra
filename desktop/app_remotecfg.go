@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/anandprtp/Antra/desktop/internal/freelane"
 	"github.com/anandprtp/Antra/desktop/internal/remotecfg"
 )
 
@@ -18,9 +20,9 @@ import (
 // switched off. A dev override (ANTRA_FREE_GATEWAY) wins over it.
 
 var (
-	remoteMu     sync.Mutex
-	remoteStores = map[*App]*remotecfg.Store{}
-	remoteURLs   = remotecfg.URLs
+	remoteMu       sync.Mutex
+	remoteStores   = map[*App]*remotecfg.Store{}
+	remoteFallback = remotecfg.Fallback
 )
 
 const remoteEvery = 6 * time.Hour
@@ -46,7 +48,7 @@ func (a *App) startRemoteConfig(ctx context.Context) {
 		hc := &http.Client{Timeout: 20 * time.Second}
 		for {
 			fctx, cancel := context.WithTimeout(ctx, time.Minute)
-			if err := a.remote().Fetch(fctx, hc, remoteURLs); err != nil {
+			if err := a.fetchRemote(fctx, hc); err != nil && !errors.Is(err, remotecfg.ErrNone) {
 				log.Printf("remote config: kept the last good copy: %v", err)
 			}
 			cancel()
@@ -57,6 +59,24 @@ func (a *App) startRemoteConfig(ctx context.Context) {
 			}
 		}
 	}()
+}
+
+// fetchRemote tries the gateway (signed), then the GitHub copy (unsigned). ErrNone: nothing published.
+func (a *App) fetchRemote(ctx context.Context, hc *http.Client) error {
+	return a.remote().Fetch(ctx, []remotecfg.Getter{a.remoteGateway, remotecfg.Plain(hc, remoteFallback)})
+}
+
+// remoteGateway asks the gateway as a signed free-lane request: the edge answers 401 to unsigned ones. A
+// signed-out app has no way to ask, so it goes straight to the fallback.
+func (a *App) remoteGateway(ctx context.Context, name string) (*http.Response, error) {
+	acc, err := a.acct()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := acc.store.Load(); errors.Is(err, freelane.ErrSignedOut) {
+		return nil, remotecfg.ErrNone
+	}
+	return acc.lane.Do(ctx, http.MethodGet, remotecfg.GatewayPath+name, nil, nil)
 }
 
 // remoteDisabled is what the config switches off right now (id -> note).
