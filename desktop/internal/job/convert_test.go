@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -649,5 +650,44 @@ func TestAutoDownloadsBestMaster(t *testing.T) {
 	r, err := DownloadTrack(ctx, c, lib, tagged, Config{Format: format.FLAC24, FFmpeg: ff}, nil)
 	if err != nil || r.Source != "qobuz" || fk.Hits["/go/v1/free/stream/tidal/222"] != 0 || fk.Hits["/go/v1/free/ids"] != 1 {
 		t.Fatalf("%+v %v hits %v", r, err, fk.Hits)
+	}
+}
+
+// GH #114: a sample-rate cap keeps the bit depth and resamples within the rate's own family.
+func TestCapRate(t *testing.T) {
+	for _, c := range [][3]int{
+		{96000, 0, 96000}, {192000, 96000, 96000}, {176400, 96000, 88200}, {88200, 48000, 44100}, {96000, 48000, 48000},
+		{192000, 48000, 48000}, {44100, 48000, 44100}, {48000, 96000, 48000}, {0, 48000, 0},
+	} {
+		if got := capRate(c[0], c[1]); got != c[2] {
+			t.Errorf("capRate(%d, %d) = %d, want %d", c[0], c[1], got, c[2])
+		}
+	}
+}
+
+func TestFLAC24MaxRate(t *testing.T) {
+	ff := needFF(t)
+	for _, c := range []struct {
+		f         format.Format
+		in, max   string
+		label     string
+		wantRate  int
+		wantCodec string
+	}{
+		{format.FLAC24, "96000", "48000", "FLAC 24-bit/48kHz", 48000, "flac"},
+		{format.ALAC24, "176400", "96000", "ALAC 24-bit/88.2kHz", 88200, "alac"},
+		{format.FLAC24, "48000", "96000", "FLAC 24-bit/48kHz", 48000, "flac"}, // under the cap: untouched
+	} {
+		cl, fk, lib, _ := libSetup(t)
+		fk.IDsBody = map[string]any{"tidal": "222"}
+		fk.Stream("tidal", "222", gen(t, ff, sine, "-ar", c.in, "-sample_fmt", "s32", "-c:a", "flac", "-f", "flac"), "audio/flac")
+		mx, _ := strconv.Atoi(c.max)
+		r, err := DownloadTrack(ctx, cl, lib, tagged, Config{Format: c.f, FFmpeg: ff, MaxRate: mx}, nil)
+		if err != nil || r.Format != c.label {
+			t.Fatalf("%s: %+v %v", c.label, r, err)
+		}
+		if i := probe(t, ff, r.Path); i.Codec != c.wantCodec || i.Bits != 24 || i.SampleRate != c.wantRate {
+			t.Fatalf("%s: %+v", c.label, i)
+		}
 	}
 }
