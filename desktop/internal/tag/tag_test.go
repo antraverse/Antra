@@ -555,3 +555,33 @@ func TestMP3BadHeaderSize(t *testing.T) {
 		t.Fatal("file changed")
 	}
 }
+
+// QA301-B1: CarryFLAC fills what the new file lacks (cover, date, ids) and leaves what it has.
+func TestCarryFLAC(t *testing.T) {
+	from, to := copyFixture(t, "t.flac"), copyFixture(t, "t.flac")
+	if err := Write(from, fullFields(t), Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := Write(to, Fields{Title: "New title", Provenance: map[string]string{"ANTRA_SOURCE": "tidal"}}, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if before, _ := Read(to); before.Cover != nil || before.Date != "" {
+		t.Fatal("fixture already has a cover or date")
+	}
+	if err := CarryFLAC(from, to); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Read(to)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Cover == nil || got.Date != "2004-06-07" || got.Year != "2004" || got.SpotifyID != "003vvx7Niy0yvhvHt4a68B" {
+		t.Fatalf("not carried: cover=%v date=%q year=%q id=%q", got.Cover != nil, got.Date, got.Year, got.SpotifyID)
+	}
+	if len(got.Genres) != 2 {
+		t.Fatalf("multi-value key cut: %v", got.Genres)
+	}
+	if got.Title != "New title" || got.Provenance["ANTRA_SOURCE"] != "tidal" {
+		t.Fatalf("overwrote the new file's own tags: %q %v", got.Title, got.Provenance)
+	}
+}
