@@ -12,10 +12,11 @@ const (
 	MP3
 	Ogg
 	WebM
+	MP4Lossy // an MP4 whose sample entry is a lossy or encrypted codec (only MP4Probe says so)
 )
 
 func (k Kind) String() string {
-	return [...]string{"unknown", "flac", "mp4", "mp3", "ogg", "webm"}[k]
+	return [...]string{"unknown", "flac", "mp4", "mp3", "ogg", "webm", "mp4 (lossy)"}[k]
 }
 
 // Sniff looks at the first bytes (12 are enough).
@@ -33,4 +34,27 @@ func Sniff(h []byte) Kind {
 		return WebM
 	}
 	return Unknown
+}
+
+// MP4Probe reads the audio sample entry of an MP4 from its first bytes (the moov comes first in a
+// fragmented or "faststart" file, TIDAL's included): MP4 for FLAC or ALAC, MP4Lossy for AAC, AC-3, E-AC-3,
+// Opus or an encrypted entry. ok is false while the sample entry is not in b (a moov at the end, or not
+// enough bytes yet).
+func MP4Probe(b []byte) (k Kind, codec string, ok bool) {
+	for off := 0; ; {
+		i := bytes.Index(b[off:], []byte("stsd"))
+		if i < 0 {
+			return MP4, "", false
+		}
+		i += off
+		if i >= 4 && len(b) >= i+20 { // size, "stsd", version+flags, entry count, entry size, entry type
+			switch c := string(b[i+16 : i+20]); c {
+			case "fLaC", "alac":
+				return MP4, c, true
+			case "mp4a", "ac-3", "ec-3", "Opus", "enca", "mha1", "mhm1":
+				return MP4Lossy, c, true
+			}
+		}
+		off = i + 4
+	}
 }

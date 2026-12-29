@@ -560,3 +560,55 @@ func TestResumeIfRangeSameFileAcrossRuns(t *testing.T) {
 		t.Fatalf("the second run did not resume with If-Range: %q", fk.IfRanges)
 	}
 }
+
+// mp4With is a minimal MP4 head (ftyp, then moov ... stsd with one sample entry of type codec) padded to n bytes.
+func mp4With(codec string, n int) []byte {
+	b := []byte("\x00\x00\x00\x18ftypiso6\x00\x00\x00\x00iso6dash")
+	b = append(b, "\x00\x00\x00\x40moov\x00\x00\x00\x38trak\x00\x00\x00\x30stsd\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x20"...)
+	b = append(b, codec...)
+	return append(b, make([]byte, n-len(b))...)
+}
+
+type countingOpener struct {
+	data []byte
+	sent int
+}
+
+func (c *countingOpener) open(_ context.Context, from int64) (*freelane.Stream, error) {
+	r := &countReader{Reader: bytes.NewReader(c.data[from:]), n: &c.sent}
+	return &freelane.Stream{Body: io.NopCloser(r), Status: 200, Total: int64(len(c.data)), Start: from}, nil
+}
+
+type countReader struct {
+	io.Reader
+	n *int
+}
+
+func (r *countReader) Read(p []byte) (int, error) { n, err := r.Reader.Read(p); *r.n += n; return n, err }
+
+func lossless(k media.Kind) bool { return k == media.FLAC || k == media.MP4 }
+
+// F5b: a lossless job that gets an MP4 holding a lossy codec (AAC, E-AC-3, Opus) or an encrypted one stops
+// after the head instead of downloading it all; an MP4 holding FLAC or ALAC (TIDAL's fMP4) goes on.
+func TestMP4CodecProbedEarly(t *testing.T) {
+	for codec, refuse := range map[string]bool{"mp4a": true, "ec-3": true, "Opus": true, "enca": true, "fLaC": false, "alac": false} {
+		o := &countingOpener{data: mp4With(codec, 8<<20)}
+		p := part(t)
+		_, err := Fetch(ctx, o.open, p, lossless, nil)
+		if got := errors.Is(err, ErrWrongBody); got != refuse {
+			t.Errorf("%s: refused %v (%v)", codec, got, err)
+		}
+		if refuse && o.sent > 1<<20 {
+			t.Errorf("%s: read %d bytes before refusing", codec, o.sent)
+		}
+		if refuse {
+			if _, err := os.Stat(p); err == nil {
+				t.Errorf("%s: part kept", codec)
+			}
+		}
+	}
+	// a lossy job still takes an AAC MP4
+	if _, err := Fetch(ctx, (&countingOpener{data: mp4With("mp4a", 1<<20)}).open, part(t), func(k media.Kind) bool { return k != media.Unknown }, nil); err != nil {
+		t.Fatalf("lossy job refused AAC: %v", err)
+	}
+}
