@@ -83,6 +83,7 @@ type Config struct {
 	Format                          format.Format
 	PreferExplicit, Strict, Allow16 bool
 	FFmpeg                          string
+	MaxRate                         int      // lossless sample-rate cap in Hz (max_sample_rate); 0 = keep the source's
 	DisabledSources                 []string // gateway and direct sources the user turned off (C7-R13)
 	SourceOrder                     []string // custom mode: only these sources, in this order; empty = the format's ladder
 	Direct                          map[string]direct.Source
