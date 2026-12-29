@@ -496,3 +496,23 @@ func TestAltISRCSecondPass(t *testing.T) {
 		t.Fatalf("%v asked=%d", err, asked)
 	}
 }
+
+// F5b: a FLAC job whose TIDAL "hires" answer is an AAC MP4 refuses it from its head and saves Qobuz's
+// 24-bit FLAC instead; the AAC is never saved as the track.
+func TestLossyMP4RefusedNextSource(t *testing.T) {
+	ff := needFF(t)
+	c, fk, p := setup(t)
+	aac := []byte("\x00\x00\x00\x18ftypiso6\x00\x00\x00\x00iso6dash\x00\x00\x00\x40moov\x00\x00\x00\x38trak\x00\x00\x00\x30stsd\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x20mp4a")
+	aac = append(aac, make([]byte, 2<<20)...)
+	fk.IDsBody = map[string]any{"tidal": "222", "qobuz": "333"}
+	fk.Stream("tidal", "222", aac, "audio/mp4")
+	fk.Stream("qobuz", "333", flacWith(5000, 24, 96000), "audio/flac")
+	tr := meta.Track{Title: "Song", Artist: "Band", Album: "LP", ISRC: "USUM72401994"}
+	r, err := DownloadTrack(context.Background(), c, p, tr, Config{Format: format.FLAC24, FFmpeg: ff}, nil)
+	if err != nil || r.Source != "qobuz" {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if !strings.Contains(strings.Join(r.Reasons, ";"), "tidal:hires: lossy, refused") {
+		t.Fatalf("reasons %v", r.Reasons)
+	}
+}

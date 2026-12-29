@@ -27,6 +27,9 @@ func (e *WrongBodyError) Is(target error) bool { return target == ErrWrongBody }
 
 const headLen = 12
 
+// probeMax is how far into an MP4 the sample entry is looked for.
+const probeMax = 1 << 20
+
 // pause waits between a failed resume open and the next try (a var so tests stay fast).
 var pause = func(ctx context.Context, d time.Duration) error {
 	select {
@@ -84,21 +87,37 @@ func Fetch(ctx context.Context, open Opener, partPath string, accept func(media.
 		os.Remove(ifr)
 		return 0, &WrongBodyError{Kind: kind}
 	}
-	checked := false
+	checked, probed, final := false, false, false
 	check := func() (bool, error) { // true = magic wrong
-		if checked || size < headLen {
-			return false, nil
+		if !checked && size >= headLen {
+			head := make([]byte, headLen)
+			if _, err := f.ReadAt(head, 0); err != nil {
+				return false, err
+			}
+			checked = true
+			kind = media.Sniff(head)
+			if !accept(kind) {
+				return true, nil
+			}
 		}
-		head := make([]byte, headLen)
-		if _, err := f.ReadAt(head, 0); err != nil {
-			return false, err
+		// F5b: an MP4's codec is read from its head, so a lossless job stops on an AAC/E-AC-3/Opus file
+		// after a few KB instead of after the whole download (the sample entry is in the first MB or never)
+		if checked && kind == media.MP4 && !probed && (size >= 32<<10 || final) {
+			head := make([]byte, min(size, probeMax))
+			if _, err := f.ReadAt(head, 0); err != nil {
+				return false, err
+			}
+			k, _, ok := media.MP4Probe(head)
+			probed = ok || size >= probeMax || final
+			if ok && !accept(k) {
+				kind = k
+				return true, nil
+			}
 		}
-		checked = true
-		kind = media.Sniff(head)
-		return !accept(kind), nil
+		return false, nil
 	}
 	restart := func() error {
-		size, checked = 0, false
+		size, checked, probed = 0, false, false
 		if err := f.Truncate(0); err != nil {
 			return err
 		}
@@ -111,6 +130,7 @@ func Fetch(ctx context.Context, open Opener, partPath string, accept func(media.
 		return bad()
 	}
 	finish := func() (int64, error) {
+		final = true
 		if wrong, err := check(); err != nil {
 			return 0, err
 		} else if wrong {
