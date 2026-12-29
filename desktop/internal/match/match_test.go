@@ -185,3 +185,20 @@ func TestCleanTitleRanksBelow(t *testing.T) {
 		t.Fatalf("Pick = %d %v", i, ok)
 	}
 }
+
+// GH #91: among takes that both pass, the one whose remaster status matches the wanted edition wins.
+func TestRemasterRanks(t *testing.T) {
+	want := meta.Track{Title: "Smells Like Teen Spirit", Album: "Nevermind (Remastered)", Artists: []string{"Nirvana"}, DurationMs: 301000}
+	orig := Candidate{Title: "Smells Like Teen Spirit", Artists: []string{"Nirvana"}, DurationMs: 301000}
+	rem := Candidate{Title: "Smells Like Teen Spirit (Remastered 2021)", Artists: []string{"Nirvana"}, DurationMs: 301500}
+	if i, ok := Pick(want, []Candidate{orig, rem}, Opts{Strict: true}); !ok || i != 1 {
+		t.Fatalf("remaster wanted: Pick = %d %v", i, ok)
+	}
+	want.Album = "Nevermind"
+	if i, ok := Pick(want, []Candidate{rem, orig}, Opts{Strict: true}); !ok || i != 1 {
+		t.Fatalf("original wanted: Pick = %d %v", i, ok)
+	}
+	if i, ok := Pick(want, []Candidate{rem}, Opts{Strict: true}); !ok || i != 0 { // only ranks: a lone remaster still matches
+		t.Fatalf("lone remaster: Pick = %d %v", i, ok)
+	}
+}
