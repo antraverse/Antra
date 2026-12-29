@@ -419,6 +419,21 @@ jobs:
           A="$A darwin/arm64=$PWD/dist/Antra-macOS-arm64/Antra-macOS-arm64.app.tar.gz darwin/amd64=$PWD/dist/Antra-macOS-x86_64/Antra-macOS-Intel.app.tar.gz"
           mkdir -p dist/update
           cd desktop && go run ./cmd/relsign manifest -version "$V" -out ../dist/update $A
+      # One SHA256SUMS.txt over every file uploaded below, so users can check a download
+      # (sha256sum -c --ignore-missing SHA256SUMS.txt). Missing files are skipped, like the upload does.
+      - name: Write SHA256SUMS.txt
+        run: |
+          set -eu
+          : > dist/SHA256SUMS.txt
+          for f in dist/update/latest.json dist/update/latest.json.sig \
+                   dist/Antra-Windows-exe/Antra.exe \
+                   dist/Antra-macOS-arm64/Antra-macOS-arm64.app.tar.gz dist/Antra-macOS-x86_64/Antra-macOS-Intel.app.tar.gz \
+                   dist/Antra-Linux/Antra-Linux.AppImage dist/Antra-Flatpak/Antra-Linux.flatpak \
+                   dist/Antra-macOS-arm64/Antra-macOS.dmg dist/Antra-macOS-x86_64/Antra-macOS-Intel.dmg; do
+            if [ -f "$f" ]; then (cd "$(dirname "$f")" && sha256sum "$(basename "$f")") >> dist/SHA256SUMS.txt; fi
+          done
+          cat dist/SHA256SUMS.txt
+          test -s dist/SHA256SUMS.txt
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -435,6 +450,7 @@ jobs:
             dist/Antra-Flatpak/Antra-Linux.flatpak
             dist/Antra-macOS-arm64/Antra-macOS.dmg
             dist/Antra-macOS-x86_64/Antra-macOS-Intel.dmg
+            dist/SHA256SUMS.txt
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
