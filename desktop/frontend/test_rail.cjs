@@ -58,7 +58,7 @@ expect('open, mark and icons both centre at 29px (12 + 7 + 10, 12 + 8 + 9)', str
 
 { // owner 2026-12-31: a maximised window is filled, so no page caps its own width (inner notes and inputs may)
   const fsx = require('fs'), px = require('path'), capped = [];
-  const walk = (d) => { for (const f of fsx.readdirSync(d)) { const q = px.join(d, f); if (fsx.statSync(q).isDirectory()) walk(q); else if (f.endsWith('.svelte') && /max-width:\s*1\d{3}px/.test(fsx.readFileSync(q, 'utf8'))) capped.push(f); } };
+  const walk = (d) => { for (const f of fsx.readdirSync(d)) { const q = px.join(d, f); if (fsx.statSync(q).isDirectory()) walk(q); else if (f.endsWith('.svelte') && fsx.readFileSync(q, 'utf8').split('\n').some((l) => /max-width:\s*1\d{3}px/.test(l) && !/@(media|container)/.test(l))) capped.push(f); } }; // queries are not caps
   walk(px.join(__dirname, 'src'));
   expect('no page caps its width at 1000px or more', capped.length === 0, capped);
 }

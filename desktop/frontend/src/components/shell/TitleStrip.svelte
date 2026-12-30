@@ -99,7 +99,7 @@
   .icon-btn.sm { width: 28px; height: 28px; }
   .icon-btn:disabled { opacity: .35; cursor: default; }
   .omni {
-    display: flex; align-items: center; gap: 10px; width: min(480px, 42vw); height: 30px; padding: 0 8px 0 12px; margin-left: 8px;
+    display: flex; align-items: center; gap: 10px; width: min(480px, 42vw); min-width: 0; flex: 0 1 auto; height: 30px; padding: 0 8px 0 12px; margin-left: 8px;
     border-radius: var(--r-pill); background: var(--surface); color: var(--ink-3); transition: background-color var(--t-1, 120ms);
   }
   .omni:hover { background: var(--hover); color: var(--ink-2); }
@@ -113,7 +113,10 @@
   .who :global(.icon) { color: var(--ink-3); flex: none; }
   .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pad { width: 8px; flex: none; }
-  .win { display: flex; height: 100%; }
+  .win { display: flex; height: 100%; flex: none; }
+  /* QA301-B8: at the narrowest window the strip ran past the edge and clipped the close button. The search box
+     shrinks, and below 1000px the community links (also in the sidebar) and the account name give way */
+  @media (max-width: 1000px) { .links, .nm { display: none; } .who { padding: 0 8px; } }
   .win button { width: 46px; height: 100%; display: grid; place-items: center; color: var(--ink-2); }
   .win button:hover { background: var(--hover); color: var(--ink); }
   .win .close:hover { background: #c42b1c; color: #fff; }

@@ -46,6 +46,7 @@ function checks(src) {
   ok('Settings takes the palette flash', /flashSetting\.subscribe/.test(src.set) && /const k = flashKey \?\? where\.key/.test(src.set));
   ok('fonts applied at start', /initFont\(\)/.test(src.main));
   ok('frameless window draws its buttons', /export const FRAMELESS = true/.test(src.win));
+  ok('narrow window: search shrinks, links and name give way, window buttons never shrink (QA301-B8)', /min-width: 0; flex: 0 1 auto;/.test(src.strip) && /@media \(max-width: 1000px\) \{ \.links, \.nm \{ display: none; \}/.test(src.strip) && /\.win \{ display: flex; height: 100%; flex: none; \}/.test(src.strip));
   ok('only Windows draws its own window buttons (Linux keeps the WM bar, owner 2026-12-31)', /ownButtons = \(os: string\): boolean => FRAMELESS && os === 'windows'/.test(src.win) && /\{#if ownButtons\(os\)\}/.test(src.strip));
   ok('nothing listens to download:* events', !all.some(([, s]) => /EventsOn\(['"]download:/.test(s)));
   ok('cover light stopped on teardown', /return \(\) => \{[^}]*stopArtworkTheme\(\)/.test(src.app));
