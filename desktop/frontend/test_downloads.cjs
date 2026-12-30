@@ -288,7 +288,11 @@ const S = (jobs, extra = {}) => ({ paused: false, reason: '', reset_at: null, jo
   ok('with errors the artist is offered too', AP(['spotify:a'], 0, 1).offer === 'spotify:a');
   const dlv = fs.readFileSync(path.join(__dirname, 'src/views/Downloads/Downloads.svelte'), 'utf8');
   ok('Downloads names the skipped lines and keeps the text then', /artist_skipped', \{ count: p\.skipped \}/.test(dlv) && /if \(!p\.skipped\) text = ''/.test(dlv) && /artist_found', \{ count: p\.count \}/.test(dlv));
-  ok('Show all / Hide all sits by Clear finished', /setAll\(\$queue\.jobs, !everyOpen\)/.test(dlv) && dlv.indexOf("downloads.queue.show_all") < dlv.indexOf("downloads.queue.clear'"));
+  ok('Show all / Hide all opens the running and queued cards', /setAll\(active, !everyOpen\)/.test(dlv));
+  // owner 2026-12-31: running and queued on top, finished below as tiles with Clear finished
+  ok('active cards come before the finished tiles', dlv.indexOf('{#each active as job') > 0 && dlv.indexOf('{#each active as job') < dlv.indexOf('{#each ended as job'));
+  ok('finished jobs are split off, newest first', /filter\(\(j\) => !finished\(j\)\)/.test(dlv) && /filter\(finished\)\.reverse\(\)/.test(dlv));
+  ok('Clear finished sits with the finished tiles', dlv.indexOf("downloads.queue.clear'") > dlv.indexOf('class="fin"'));
   ok('every card follows the view open state', /open=\{isOpen\(\$expanded, job\.id, \$tracksOpen\)\}/.test(dlv));
   ok('a card toggle goes to the view, not local state', /onclick=\{\(\) => ontoggle\(job\.id, !open\)\}/.test(grp) && !/let open = \$state/.test(grp));
   ok('right-click pastes into the link box (v2)', /oncontextmenu=\{pasteHere\}/.test(dlv) && /e\.preventDefault\(\);\r?\n\s*const clip = await ClipboardGetText\(\)/.test(dlv));

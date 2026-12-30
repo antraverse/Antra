@@ -21,6 +21,7 @@ Fixes and small improvements to Antra 3. Your settings, queue and library carry 
 - **Report an issue** (Settings): opens a new GitHub issue filled in with the app version, your system and the last log lines, secrets removed. Nothing is sent until you submit it on GitHub.
 - **[PRIVACY.md](https://github.com/antraverse/Antra/blob/main/PRIVACY.md)** lists every server the app talks to and what each keeps.
 - **Apple Music albums** show the length and explicit tag of songs that cannot be streamed.
+- **Downloads page:** what is downloading or waiting is on top; finished releases sit below as small tiles (newest first) with Clear finished. A tile opens its summary and keeps Retry failed and Show in folder.
 - **Download summary can be turned off** ([#113](https://github.com/antraverse/Antra/issues/113)): Settings > Appearance has switches for the summary pop-up and for opening track lists. The Downloads page has a Show all / Hide all tracks button.
 - **Lyrics file:** a new switch saves a `.lrc` file (`.txt` when the lyrics are not synced) beside every track, not only Opus.
 - **Naming:** `{albumartist}` works in folder and file names (same as in Antra-GO).

@@ -53,6 +53,8 @@
     "pause": "Pause",
     "resume": "Resume",
     "clear": "Clear finished",
+    "finished_one": "Finished ({count})",
+    "finished_other": "Finished ({count})",
     "show_all": "Show all tracks",
     "hide_all": "Hide all tracks",
     "cancel_all": "Cancel all",

@@ -7,6 +7,7 @@
   import Icon from '../../components/ui/Icon.svelte';
   import Dialog from '../../components/ui/Dialog.svelte';
   import Group from '../../components/downloads/Group.svelte';
+  import FinishedTile from '../../components/downloads/FinishedTile.svelte';
   import ReleasePreview from '../../components/downloads/ReleasePreview.svelte';
   import EpisodePicker from '../../components/podcast/EpisodePicker.svelte';
   import LogPanel from '../../components/downloads/LogPanel.svelte';
@@ -103,10 +104,13 @@
   const running = $derived($queue.jobs.find((j) => j.state === 'running'));
   const waiting = $derived($queue.jobs.filter((j) => !finished(j)));
   const left = $derived(waiting.reduce((a, j) => a + Math.max(0, j.counts.total - j.counts.done - j.counts.skipped - j.counts.failed), 0));
-  const anyFinished = $derived($queue.jobs.some(finished));
+  // owner 2026-12-31: running and queued jobs on top as full cards, finished ones below as small tiles, newest first
+  const active = $derived($queue.jobs.filter((j) => !finished(j)));
+  const ended = $derived($queue.jobs.filter(finished).reverse());
+  const anyFinished = $derived(ended.length > 0);
   // issue 113: one button opens or closes every job's track list
-  const anyListed = $derived(listed($queue.jobs).length > 0);
-  const everyOpen = $derived(allOpen($queue.jobs, $expanded, $tracksOpen));
+  const anyListed = $derived(listed(active).length > 0);
+  const everyOpen = $derived(allOpen(active, $expanded, $tracksOpen));
   const b = $derived(banner($queue));
   $effect(() => {
     if (!running || $queue.paused) return;
@@ -209,13 +213,12 @@
       <div class="tools">
         {#if $queue.paused}{#if $queue.reason !== 'unreadable'}<button class="btn quiet" onclick={() => downloads.resume()}><Icon name="play" size={16} />{t('downloads.queue.resume')}</button>{/if}
         {:else if waiting.length}<button class="btn quiet" onclick={() => downloads.pause()}><Icon name="pause" size={16} />{t('downloads.queue.pause')}</button>{/if}
-        {#if anyListed}<button class="btn quiet" onclick={() => expanded.set(setAll($queue.jobs, !everyOpen))}>{everyOpen ? t('downloads.queue.hide_all') : t('downloads.queue.show_all')}</button>{/if}
-        {#if anyFinished}<button class="btn quiet" onclick={() => downloads.clearFinished()}>{t('downloads.queue.clear')}</button>{/if}
+        {#if anyListed}<button class="btn quiet" onclick={() => expanded.set(setAll(active, !everyOpen))}>{everyOpen ? t('downloads.queue.hide_all') : t('downloads.queue.show_all')}</button>{/if}
         {#if waiting.length}<button class="btn quiet" onclick={() => (confirming = true)}>{t('downloads.queue.cancel_all')}</button>{/if}
         <button class="btn quiet" onclick={() => (logOpen = true)}><Icon name="lyrics" size={16} />{t('downloads.queue.log')}</button>
       </div>
     </header>
-    {#each $queue.jobs as job (job.id)}
+    {#each active as job (job.id)}
       <div class="item" out:fade={{ duration: 200 }}>
         <Group {job} paused={$queue.paused} open={isOpen($expanded, job.id, $tracksOpen)} ontoggle={(id, v) => expanded.update((m) => ({ ...m, [id]: v }))}
           paceMs={job.state === 'running' ? paceMs : 0} sinceMs={job.state === 'running' ? pace.since(now) : 0}
@@ -224,8 +227,21 @@
           onsummary={(id) => (opened = id)} onexport={(id, f) => void exportJob(id, f)} />
       </div>
     {:else}
-      {#if !releases.length}<p class="t-16 ink-2 empty">{t('downloads.queue.empty')}</p>{/if}
+      {#if !releases.length && !anyFinished}<p class="t-16 ink-2 empty">{t('downloads.queue.empty')}</p>{/if}
     {/each}
+    {#if anyFinished}
+      <div class="fin">
+        <header class="fbar">
+          <h3 class="t-16" id="fin-h">{t('downloads.queue.finished', { count: ended.length })}</h3>
+          <button class="btn quiet" onclick={() => downloads.clearFinished()}>{t('downloads.queue.clear')}</button>
+        </header>
+        <ul class="tiles" aria-labelledby="fin-h">
+          {#each ended as job (job.id)}
+            <FinishedTile {job} onretryfailed={(id) => downloads.retryFailed(id)} onshow={(id) => void folder(id)} onsummary={(id) => (opened = id)} />
+          {/each}
+        </ul>
+      </div>
+    {/if}
   </section>
 </div>
 
@@ -261,4 +277,8 @@
   .tools { display: flex; gap: 2px; flex-wrap: wrap; margin-right: -10px; }
   .item + .item { border-top: 1px solid var(--rule); }
   .empty { margin-top: 24px; }
+  .fin { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  .fbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .fbar .btn { margin-right: -10px; }
+  .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
 </style>
