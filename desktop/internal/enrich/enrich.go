@@ -376,6 +376,12 @@ func enrichTrack(lk *lookup, t *meta.Track) {
 		if t.TrackNumber == 0 {
 			t.TrackNumber, t.DiscNumber = src.TrackNumber, src.DiscNumber
 		}
+		if t.TrackTotal == 0 {
+			t.TrackTotal = src.TrackTotal
+		}
+		if t.TrackTotal == 0 && src.Source == "deezer" && src.AlbumID != "" { // "3/14", not a bare "3"
+			lk.do(func() error { t.TrackTotal = lk.d.AlbumTotal(lk.ctx, src.AlbumID); return nil })
+		}
 	}
 	if t.ReleaseDate == "" && t.Year == 0 {
 		t.ReleaseDate, t.Year = src.ReleaseDate, src.Year

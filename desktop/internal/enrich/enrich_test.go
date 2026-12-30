@@ -25,6 +25,7 @@ func TestMain(m *testing.M) {
 type fakeDeezer struct {
 	hits   string
 	tracks map[string]string
+	album  string // the answer to any /album/ read
 	calls  atomic.Int64
 }
 
@@ -33,6 +34,10 @@ func (f *fakeDeezer) start(t *testing.T) *meta.Deezer {
 		f.calls.Add(1)
 		if strings.HasPrefix(r.URL.Path, "/search") {
 			fmt.Fprint(w, `{"data":[`+f.hits+`]}`)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/album/") && f.album != "" {
+			fmt.Fprint(w, f.album)
 			return
 		}
 		if j, ok := f.tracks[strings.TrimPrefix(r.URL.Path, "/track/")]; ok {
@@ -75,14 +80,15 @@ func TestGuessAccepted(t *testing.T) {
 // album, the album's cover and the song's place on it come too; a song that named its own album keeps its art.
 func TestLoneSongTakesMatchedAlbumArt(t *testing.T) {
 	f := &fakeDeezer{hits: hit("7", "Song", "", 200), tracks: map[string]string{"7": `{"id":7,"title":"Song","duration":200,"isrc":"USABC1234567",` +
-		`"track_position":4,"disk_number":1,"artist":{"name":"Artist"},"album":{"title":"Love Songs","cover_xl":"https://cdn.example/album.jpg","release_date":"2004-01-01"}}`}}
+		`"track_position":4,"disk_number":1,"artist":{"name":"Artist"},"album":{"id":55,"title":"Love Songs","cover_xl":"https://cdn.example/album.jpg","release_date":"2004-01-01"}}`},
+		album: `{"id":55,"title":"Love Songs","nb_tracks":14}`}
 	d := f.start(t)
 	video := want("Song", "", 201500)
 	video.ArtURL = "https://i.ytimg.com/vi/x/hq720.jpg"
 	r := meta.Release{Tracks: []meta.Track{video}}
 	Enrich(context.Background(), d, &r, nil, nil)
-	if g := r.Tracks[0]; g.Album != "Love Songs" || g.ArtURL != "https://cdn.example/album.jpg" || g.TrackNumber != 4 || g.DiscNumber != 1 {
-		t.Fatalf("album %q art %q track %d disc %d", g.Album, g.ArtURL, g.TrackNumber, g.DiscNumber)
+	if g := r.Tracks[0]; g.Album != "Love Songs" || g.ArtURL != "https://cdn.example/album.jpg" || g.TrackNumber != 4 || g.DiscNumber != 1 || g.TrackTotal != 14 {
+		t.Fatalf("album %q art %q track %d/%d disc %d", g.Album, g.ArtURL, g.TrackNumber, g.TrackTotal, g.DiscNumber)
 	}
 	own := video
 	own.Album = "Own Album"

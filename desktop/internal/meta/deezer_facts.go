@@ -34,6 +34,15 @@ func (d Deezer) albumFacts(ctx context.Context, id string) (deezerAlbumCtx, erro
 	return ac, nil
 }
 
+// AlbumTotal is the number of tracks on Deezer album id (cached), or 0 when it cannot be read.
+func (d Deezer) AlbumTotal(ctx context.Context, id string) int {
+	ac, err := d.albumFacts(ctx, id)
+	if err != nil {
+		return 0
+	}
+	return ac.total
+}
+
 // albumKey compares album titles loosely: case, punctuation and a bracketed suffix
 // ("(Deluxe)", "[Remastered]") do not count.
 func albumKey(s string) string {
@@ -155,7 +164,7 @@ func FillFromITunes(ctx context.Context, c *http.Client, t *Track) bool {
 	var v struct {
 		Results []struct {
 			ArtistName, TrackName, CollectionName, PrimaryGenreName string
-			TrackCount, DiscNumber, TrackNumber, TrackTimeMillis   int
+			TrackCount, DiscNumber, TrackNumber, TrackTimeMillis    int
 		} `json:"results"`
 	}
 	q := url.Values{"term": {t.Artist + " " + t.Title}, "entity": {"song"}, "limit": {"15"}}
