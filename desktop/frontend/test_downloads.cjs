@@ -98,6 +98,8 @@ const S = (jobs, extra = {}) => ({ paused: false, reason: '', reset_at: null, jo
   ok('gone rows forgotten', rt.rate('j1:a') === 0);
   ok('transfer text', D.transferText(R('a', 'running', { done: 1048576, total: 4194304 }), 1048576) === '1.0 MB of 4.0 MB · 1.0 MB/s · 3 s left', D.transferText(R('a', 'running', { done: 1048576, total: 4194304 }), 1048576));
   ok('B4 wait with a place', D.transferText(R('a', 'running', { done: 5, total: 9, wait: { service: 'tidal', position: 3, length: 9, seconds: 2 } })) === 'Waiting for TIDAL, #3 of 9 in line · next try in 2 s', D.transferText(R('a', 'running', { wait: { service: 'tidal', position: 3, length: 9, seconds: 2 } })));
+  ok('Soulseek peer queue with a place', D.transferText(R('a', 'running', { wait: { service: 'soulseek', peer: 'ember', position: 4, length: 0, seconds: 0 } })) === "In ember's upload queue on Soulseek, #4");
+  ok('Soulseek peer queue without a place', D.transferText(R('a', 'running', { wait: { service: 'soulseek', peer: 'ember', position: 0, length: 0, seconds: 0 } })) === "Waiting in ember's upload queue on Soulseek");
   ok('B4 wait without a place (slot_held, paced)', D.transferText(R('a', 'running', { wait: { service: 'qobuz', position: 0, length: 0, seconds: 5 } })) === 'Waiting for Qobuz · next try in 5 s');
   ok('transfer text without speed: no ETA', D.transferText(R('a', 'running', { done: 1048576, total: 4194304 }), 0) === '1.0 MB of 4.0 MB');
   const p = D.createPace();

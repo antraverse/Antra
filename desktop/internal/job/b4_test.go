@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/anandprtp/Antra/desktop/internal/direct"
 	"github.com/anandprtp/Antra/desktop/internal/format"
 	"github.com/anandprtp/Antra/desktop/internal/freelane"
 	"github.com/anandprtp/Antra/desktop/internal/freelane/freelanetest"
@@ -131,5 +132,35 @@ func TestB4BusyCapFailsOver(t *testing.T) {
 	r, err := DownloadTrack(context.Background(), c, p, b4Track, Config{Format: format.FLAC24, FFmpeg: ff}, nil)
 	if err != nil || r.Source != "qobuz" || len(*waited) < 4 || len(*waited) > 6 {
 		t.Fatalf("%+v %v waits %d", r, err, len(*waited))
+	}
+}
+
+// peerSource is a direct source that, like Soulseek, fetches the whole file from a peer before it streams.
+type peerSource struct{ *fakeSource }
+
+func (p peerSource) Open(ctx context.Context, r direct.Result, from int64) (*freelane.Stream, error) {
+	if rep := direct.PeerReportOf(ctx); rep.Queued != nil && rep.Progress != nil {
+		rep.Queued("ember", 2)
+		rep.Progress(100, int64(len(p.body)))
+	}
+	return p.fakeSource.Open(ctx, r, from)
+}
+
+// QA301-B3: a peer transfer shows on the row: its upload-queue place as a wait, then its bytes as progress.
+func TestPeerTransferShownOnRow(t *testing.T) {
+	c, fk, _ := setup(t)
+	fk.NotFound["deezer"] = true
+	ne := hit("netease", track.Title, track.Artist)
+	ne.body = flacWith(5000, 16, 44100)
+	var waits []Wait
+	var prog [][2]int64
+	ctx := WithWaitReport(context.Background(), func(w Wait) { waits = append(waits, w) })
+	DownloadTrack(ctx, c, &placer{dir: t.TempDir()}, track, Config{Format: format.FLAC16,
+		Direct: map[string]direct.Source{"netease": peerSource{ne}}}, func(d, tot int64) { prog = append(prog, [2]int64{d, tot}) })
+	if len(waits) != 1 || waits[0] != (Wait{Service: "netease", Peer: "ember", Position: 2}) {
+		t.Fatalf("waits %+v", waits)
+	}
+	if len(prog) == 0 || prog[0] != [2]int64{100, int64(len(ne.body))} {
+		t.Fatalf("progress %v", prog)
 	}
 }

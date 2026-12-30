@@ -99,7 +99,8 @@ type RowView struct {
 // WaitView is a running row waiting out a busy source: "Waiting for TIDAL, #3 in line".
 type WaitView struct {
 	Service  string `json:"service"`
-	Position int    `json:"position"` // 0 = not told
+	Peer     string `json:"peer,omitempty"` // Soulseek: waiting in this peer's upload queue
+	Position int    `json:"position"`       // 0 = not told
 	Length   int    `json:"length"`
 	Seconds  int    `json:"seconds"` // until the next try
 }
@@ -478,7 +479,7 @@ func (q *Queue) event(j *jobRec, e job.RowEvent) {
 		changed := st != r.State
 		r.State, r.done, r.total, r.wait = st, e.Done, e.Total, nil
 		if w := e.Wait; w != nil && st == "running" {
-			r.wait = &WaitView{Service: w.Service, Position: w.Position, Length: w.Length, Seconds: w.Seconds}
+			r.wait = &WaitView{Service: w.Service, Peer: w.Peer, Position: w.Position, Length: w.Length, Seconds: w.Seconds}
 		}
 		if e.Kind != "" || st == "failed" {
 			r.Kind, r.Err, r.Tried = e.Kind, e.Err, e.Tried

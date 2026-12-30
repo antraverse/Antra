@@ -146,7 +146,9 @@
     "speed": "{a}/s",
     "left": "{s} left",
     "wait_place": "Waiting for {service}, #{pos} of {len} in line · next try in {s}",
-    "wait": "Waiting for {service} · next try in {s}"
+    "wait": "Waiting for {service} · next try in {s}",
+    "queue_place": "In {peer}'s upload queue on Soulseek, #{pos}",
+    "queue": "Waiting in {peer}'s upload queue on Soulseek"
   },
   "summary": {
     "title": "{name} finished",
