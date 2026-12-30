@@ -185,6 +185,21 @@ func TestNoKeysAcceptsNothing(t *testing.T) {
 	}
 }
 
+// The shipped keys are two different, well-formed Ed25519 public keys (a typo would fail closed silently).
+func TestCompiledKeysWellFormed(t *testing.T) {
+	seen := map[string]bool{}
+	for kid, k := range keys {
+		b, err := base64.StdEncoding.DecodeString(k)
+		if err != nil || len(b) != ed25519.PublicKeySize {
+			t.Fatalf("%s: not a base64 Ed25519 public key (%v, %d bytes)", kid, err, len(b))
+		}
+		if seen[k] {
+			t.Fatalf("%s: same key as another kid", kid)
+		}
+		seen[k] = true
+	}
+}
+
 // The saved copy is verified again on start: one changed byte on disk and the defaults are used.
 func TestSavedCopyReverified(t *testing.T) {
 	s, p1, _, ks := rig(t)
