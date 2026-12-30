@@ -562,11 +562,11 @@ func TestCarryFLAC(t *testing.T) {
 	if err := Write(from, fullFields(t), Options{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := Write(to, Fields{Title: "New title", Provenance: map[string]string{"ANTRA_SOURCE": "tidal"}}, Options{}); err != nil {
+	if err := Write(to, Fields{Title: "New title", Date: "2004", Genres: []string{"Dance"}, Provenance: map[string]string{"ANTRA_SOURCE": "tidal"}}, Options{}); err != nil {
 		t.Fatal(err)
 	}
-	if before, _ := Read(to); before.Cover != nil || before.Date != "" {
-		t.Fatal("fixture already has a cover or date")
+	if before, _ := Read(to); before.Cover != nil || before.Date != "2004" {
+		t.Fatal("fixture already has a cover, or not the new date")
 	}
 	if err := CarryFLAC(from, to); err != nil {
 		t.Fatal(err)
@@ -581,7 +581,10 @@ func TestCarryFLAC(t *testing.T) {
 	if len(got.Genres) != 2 {
 		t.Fatalf("multi-value key cut: %v", got.Genres)
 	}
-	if got.Title != "New title" || got.Provenance["ANTRA_SOURCE"] != "tidal" {
-		t.Fatalf("overwrote the new file's own tags: %q %v", got.Title, got.Provenance)
+	if len(got.Genres) != 2 || got.Genres[0] != "Rock" {
+		t.Fatalf("the user's genres were replaced: %v", got.Genres) // QA O10
+	}
+	if got.Title != "Mr. Brightside" || got.Provenance["ANTRA_SOURCE"] != "tidal" {
+		t.Fatalf("user's title lost, or new provenance lost: %q %v", got.Title, got.Provenance)
 	}
 }

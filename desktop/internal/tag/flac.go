@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -319,13 +320,27 @@ func CarryFLAC(from, to string) error {
 		return err
 	}
 	return editFLAC(to, func(m *flacMeta, pic *[]byte) error {
-		var add []string // checked against to's keys only, so a multi-value key copies whole
+		// The user's tags win (QA O10: an upgrade turned date 2001-03-07 into 2001 and Electro into Dance);
+		// only what describes the new audio stays the new file's: provenance and ReplayGain.
+		theirs := func(k string) bool {
+			k = strings.ToUpper(k)
+			return !strings.HasPrefix(k, "REPLAYGAIN_") && !slices.Contains(provenanceKeys, k)
+		}
+		oldKeys := map[string]bool{}
+		var add []string // whole keys, so a multi-value key copies whole
 		for _, c := range old.vc.Comments {
-			if k, _, ok := strings.Cut(c, "="); ok && len(m.get(k)) == 0 {
+			if k, _, ok := strings.Cut(c, "="); ok && (theirs(k) || len(m.get(k)) == 0) {
+				oldKeys[strings.ToUpper(k)] = true
 				add = append(add, c)
 			}
 		}
-		m.vc.Comments = append(m.vc.Comments, add...)
+		kept := m.vc.Comments[:0:0]
+		for _, c := range m.vc.Comments {
+			if k, _, ok := strings.Cut(c, "="); !ok || !oldKeys[strings.ToUpper(k)] {
+				kept = append(kept, c)
+			}
+		}
+		m.vc.Comments = append(kept, add...)
 		for _, b := range m.file.Meta {
 			if b.Type == flac.Picture {
 				return nil

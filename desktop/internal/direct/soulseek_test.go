@@ -222,3 +222,17 @@ func TestSoulseekPathParsing(t *testing.T) {
 		t.Errorf("queries: %q", q)
 	}
 }
+
+func TestSoulseekSkipsVinylRips(t *testing.T) { // QA O10: an upgrade took a vinyl transfer
+	for name, want := range map[string]bool{
+		`Music\Daft Punk\Discovery (2001) [Vinyl 24-96]\04 Harder.flac`: false,
+		`Music\Daft Punk - Discovery (LP-Rip 24bit)\04 Harder.flac`:     false,
+		`Music\Daft Punk - Discovery [needle drop]\04 Harder.flac`:      false,
+		`Music\Daft Punk\Discovery (2001) [WEB 24-96]\04 Harder.flac`:   true,
+		`Music\Vinylmania\04 Harder.flac`:                               true,
+	} {
+		if got := usable(format.FLAC24, slskd.File{Filename: name}); got != want {
+			t.Errorf("%s: usable %v, want %v", name, got, want)
+		}
+	}
+}

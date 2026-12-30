@@ -171,11 +171,25 @@ func ext(name string) string {
 
 // usable keeps files the job can turn into f without a lossy-to-lossy re-encode.
 func usable(f format.Format, sf slskd.File) bool {
+	if vinylRip(sf.Filename) {
+		return false // another master, with surface noise: not the release the track is from
+	}
 	switch ext(sf.Filename) {
 	case ".flac":
 		return true
 	case ".mp3":
 		return f == format.MP3 && sf.BitRate >= 256
+	}
+	return false
+}
+
+// vinylRip reports a path that names a vinyl transfer ("Vinyl", "LP rip", "needle drop").
+func vinylRip(name string) bool {
+	s := " " + strings.Join(strings.Fields(words(name)), " ") + " "
+	for _, w := range []string{" vinyl ", " vinylrip ", " lp rip ", " lprip ", " needle drop ", " needledrop "} {
+		if strings.Contains(s, w) {
+			return true
+		}
 	}
 	return false
 }
