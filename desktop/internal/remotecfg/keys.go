@@ -1,12 +1,11 @@
 package remotecfg
 
-// TODO(F6-KEYS): the owner fills these in before release, from `python cfgsign.py keygen` (contract_f6.md
-// section 4): cfg1 is the key in use, cfg2 the offline spare. Public halves only (base64, 32 bytes); the private
-// files never enter this repository. While both are empty the app accepts no remote config at all (fail closed:
-// built-in defaults). The release checklist must refuse a tag while either is empty.
+// Config keys (contract_f6.md section 4), made with `python cfgsign.py keygen`: cfg1 is the key in use,
+// cfg2 the offline spare. Public halves only (base64, 32 bytes); the private files never enter this
+// repository. An empty key accepts nothing (fail closed: built-in defaults).
 const (
-	PublicKeyCfg1 = ""
-	PublicKeyCfg2 = ""
+	PublicKeyCfg1 = "ymYN8u+5atCtWwWM8CvX9Mi/Zwn5Gv1oX23yj2V7IFc="
+	PublicKeyCfg2 = "L9b4N1LuXaGFWYJelz+A4LoaQ4ByDwg2RO7sJh+6Hig="
 )
 
 // keys are the compiled-in config keys by kid.
