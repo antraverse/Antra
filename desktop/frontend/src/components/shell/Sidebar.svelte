@@ -34,11 +34,14 @@
     {/each}
   </ul>
   <span class="grow"></span>
-  <!-- its own fold button above Settings (owner 2026-12-19); the Antra mark in the title strip does the same -->
-  <button class="row" onclick={toggleRail} aria-expanded={!$rail} title={$rail ? t('shell.nav.unfold') : t('shell.nav.fold')}>
-    <Icon name={$rail ? 'panel-left-open' : 'panel-left-close'} size={18} />
-    <span class="label">{$rail ? t('shell.nav.unfold') : t('shell.nav.fold')}</span>
-  </button>
+  <!-- folded, an unfold button above Settings; open, only the Antra mark in the title strip folds it (owner 2026-12-31:
+       two fold buttons on an open panel collided) -->
+  {#if $rail}
+    <button class="row" onclick={toggleRail} aria-expanded={!$rail} title={t('shell.nav.unfold')}>
+      <Icon name="panel-left-open" size={18} />
+      <span class="label">{t('shell.nav.unfold')}</span>
+    </button>
+  {/if}
   <div class="rule"></div>
   <button class="row foot" class:on={active('settings')} aria-current={active('settings') ? 'page' : undefined} onclick={() => go('settings')} title={t('shell.nav.settings')}>
     <Icon name="sliders" size={18} />

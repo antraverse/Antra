@@ -261,7 +261,7 @@
 </Dialog>
 
 <style>
-  .settings { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 48px; padding-top: 24px; max-width: 1180px; }
+  .settings { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 48px; padding-top: 24px; }
   .areas { position: sticky; top: 24px; align-self: start; }
   .areas h1 { margin-bottom: 18px; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }

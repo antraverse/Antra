@@ -51,9 +51,17 @@ expect('a narrow window starts folded when nothing is stored', R.get(n1.rail) ==
 const st0 = memory(); st0.setItem(R.RAIL_KEY, '0');
 expect('a stored choice beats the narrow default', R.get(R.createRail({ storage: st0, root: { dataset: {} }, narrow: true }).rail) === false);
 const fb = side.indexOf('onclick={toggleRail}');
-expect('the sidebar has its own fold button above Settings', fb > 0 && fb < side.indexOf("go('settings')") && side.indexOf("panel-left-open") > 0);
+expect('the folded rail has an unfold button above Settings', fb > 0 && fb < side.indexOf("go('settings')") && side.indexOf("panel-left-open") > 0);
+expect('an open panel has no second fold button (owner 2026-12-31)', /\{#if \$rail\}\s*<button class="row" onclick=\{toggleRail\}/.test(side) && !side.includes('panel-left-close'));
 expect('open, mark and icons both centre at 29px (12 + 7 + 10, 12 + 8 + 9)', strip.includes('.strip:not(.mac):has(.fold) { padding-left: 12px; }')
   && strip.includes('padding: 0 6px 0 7px;') && side.includes('padding: 8px 12px 12px;') && side.includes('height: 36px; padding: 0 8px;'));
+
+{ // owner 2026-12-31: a maximised window is filled, so no page caps its own width (inner notes and inputs may)
+  const fsx = require('fs'), px = require('path'), capped = [];
+  const walk = (d) => { for (const f of fsx.readdirSync(d)) { const q = px.join(d, f); if (fsx.statSync(q).isDirectory()) walk(q); else if (f.endsWith('.svelte') && /max-width:\s*1\d{3}px/.test(fsx.readFileSync(q, 'utf8'))) capped.push(f); } };
+  walk(px.join(__dirname, 'src'));
+  expect('no page caps its width at 1000px or more', capped.length === 0, capped);
+}
 
 // the community links
 box.module = { exports: {} };

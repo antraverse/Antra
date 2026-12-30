@@ -137,7 +137,7 @@
 </div>
 
 <style>
-  .disc { padding: 8px 0 32px; max-width: 1120px; }
+  .disc { padding: 8px 0 32px; }
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
   .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   .upd { margin-top: 4px; }

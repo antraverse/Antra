@@ -126,7 +126,7 @@
 </div>
 
 <style>
-  .artist { padding: 8px 0 32px; max-width: 1120px; }
+  .artist { padding: 8px 0 32px; }
   .head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 3cqi, 40px); align-items: end; margin-top: 8px; }
   .hb { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-bottom: 6px; }
   h1 { overflow-wrap: anywhere; padding-bottom: .06em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

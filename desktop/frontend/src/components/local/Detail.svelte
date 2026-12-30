@@ -87,7 +87,7 @@
   .meta { margin-top: 2px; }
   .acts { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
   .acts :global(.solid) { fill: currentColor; }
-  .list { margin-top: 24px; max-width: 1080px; }
+  .list { margin-top: 24px; }
   .disc { color: var(--ink-2); font-weight: 600; padding: 20px 0 8px 12px; }
   .disc:first-child { padding-top: 0; }
   .msg { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 24px; }

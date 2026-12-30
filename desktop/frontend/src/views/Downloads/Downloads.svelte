@@ -255,7 +255,7 @@
 </Dialog>
 
 <style>
-  .dl { max-width: 1080px; padding-top: 8px; }
+  .dl { padding-top: 8px; } /* no width cap: a maximised window is filled (owner 2026-12-31) */
   .field { border-radius: 14px; background: var(--surface); padding: 10px 10px 8px 14px; }
   .field:focus-within { outline: 2px solid var(--light); outline-offset: 2px; }
   textarea { display: block; width: 100%; resize: vertical; min-height: 64px; background: transparent; border: 0; color: var(--ink); font: inherit; font-size: var(--fs-14); }

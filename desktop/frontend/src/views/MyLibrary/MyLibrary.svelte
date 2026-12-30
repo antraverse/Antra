@@ -198,7 +198,7 @@
 </Dialog>
 
 <style>
-  .ml { display: flex; flex-direction: column; gap: 24px; padding: 24px 0 56px; max-width: 1180px; container-type: inline-size; }
+  .ml { display: flex; flex-direction: column; gap: 24px; padding: 24px 0 56px; container-type: inline-size; }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .panel { background: var(--surface); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 14px; }
   .state { align-items: flex-start; }

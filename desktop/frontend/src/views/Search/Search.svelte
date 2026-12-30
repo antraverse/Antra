@@ -122,7 +122,7 @@
 </div>
 
 <style>
-  .search { padding: 8px 0 32px; max-width: 1120px; }
+  .search { padding: 8px 0 32px; }
   h1 { margin: 0 0 20px; }
   .field { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 10px 0 18px; border-radius: var(--r-input); background: var(--surface); color: var(--ink-3); }
   .field:focus-within { color: var(--ink-2); }

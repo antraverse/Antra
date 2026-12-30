@@ -187,7 +187,7 @@
 </div>
 
 <style>
-  .sources { display: flex; flex-direction: column; gap: 40px; padding: 24px 0 64px; max-width: 1240px; animation: enter var(--t-3, 320ms) var(--ease-out, ease); }
+  .sources { display: flex; flex-direction: column; gap: 40px; padding: 24px 0 64px; animation: enter var(--t-3, 320ms) var(--ease-out, ease); }
   @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
   @keyframes fade { from { opacity: 0; } }
   :global(:root[data-motion='still']) .sources { animation-name: fade; }

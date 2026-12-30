@@ -21,7 +21,7 @@
 </div>
 
 <style>
-  .tools { display: flex; flex-direction: column; gap: 24px; padding: 24px 0 48px; max-width: 1240px; }
+  .tools { display: flex; flex-direction: column; gap: 24px; padding: 24px 0 48px; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .pane { animation: enter var(--t-3, 320ms) var(--ease-out, ease); }
   @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
