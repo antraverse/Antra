@@ -71,7 +71,7 @@ const S = (jobs, extra = {}) => ({ paused: false, reason: '', reset_at: null, jo
 
   // banner for every pause reason
   ok('no banner while running', D.banner(S([j])) === null);
-  const b = (reason, extra) => D.banner(S([], { paused: true, reason, ...extra }));
+  const b = (reason, extra) => D.banner(S([j], { paused: true, reason, ...extra })); // j waits: a pause has something to resume
   ok('restored', b('restored').text === 'Picked up where you left off. Nothing downloads until you resume.' && b('restored').action === 'resume');
   ok('user', /^Paused\./.test(b('user').text) && b('user').action === 'resume');
   ok('sign_in', /signed out/.test(b('sign_in').text) && b('sign_in').action === 'resume' && b('sign_in').warn);
@@ -291,7 +291,23 @@ const S = (jobs, extra = {}) => ({ paused: false, reason: '', reset_at: null, jo
   ok('Show all / Hide all opens the running and queued cards', /setAll\(active, !everyOpen\)/.test(dlv));
   // owner 2026-12-31: running and queued on top, finished below as tiles with Clear finished
   ok('active cards come before the finished tiles', dlv.indexOf('{#each active as job') > 0 && dlv.indexOf('{#each active as job') < dlv.indexOf('{#each ended as job'));
-  ok('finished jobs are split off, newest first', /filter\(\(j\) => !finished\(j\)\)/.test(dlv) && /filter\(finished\)\.reverse\(\)/.test(dlv));
+  ok('finished jobs are split off, most recently ended first', /filter\(\(j\) => !finished\(j\)\)/.test(dlv) && /byEnd\(\$queue\.jobs, \$endedOrder\)/.test(dlv) && /endedOrder\.update\(\(o\) => endOrder\(o, jobs\)\)/.test(dlv));
+  { // QA O13: tiles follow when a job ended, not when it was added
+    const J = (id, state) => ({ id, state, counts: { total: 1, done: 0, skipped: 0, failed: 0 }, rows: [] });
+    let o = D.endOrder([], [J('a', 'done'), J('b', 'done'), J('c', 'running')]);
+    ok('jobs already finished: newest added first', JSON.stringify(o) === '["b","a"]', o);
+    o = D.endOrder(o, [J('a', 'done'), J('b', 'done'), J('c', 'stopped')]);
+    ok('a job that ends later goes in front', JSON.stringify(o) === '["c","b","a"]', o);
+    o = D.endOrder(o, [J('b', 'done'), J('c', 'stopped')]);
+    ok('cleared jobs drop out', JSON.stringify(o) === '["c","b"]', o);
+    ok('byEnd sorts the finished jobs by that order', D.byEnd([J('b', 'done'), J('c', 'stopped'), J('d', 'queued')], o).map((j) => j.id).join() === 'c,b');
+    // QA O14: nothing left to run, nothing to resume
+    const snap = (reason, jobs) => ({ paused: true, reason, reset_at: null, jobs });
+    ok('restored pause over finished jobs shows no banner', D.banner(snap('restored', [J('a', 'done')])) === null && D.banner(snap('user', [])) === null);
+    ok('restored pause with work left still offers Resume', D.banner(snap('restored', [J('a', 'queued')]))?.action === 'resume');
+    ok('a daily-limit pause still says so with nothing queued', D.banner(snap('daily_limit', []))?.reason === 'daily_limit');
+    ok('header Resume only with work left', /\$queue\.reason !== 'unreadable' && waiting\.length/.test(dlv));
+  }
   const grpSl = fs.readFileSync(path.join(__dirname, 'src/components/downloads/Group.svelte'), 'utf8');
   ok('a job on Soulseek offers See in slskd, opening its web page', /r\.source === 'soulseek' \|\| !!r\.wait\?\.peer/.test(grpSl) && /\{#if onSoulseek\}/.test(grpSl) && /await OpenSoulseekWeb\(\)/.test(grpSl));
   ok('Clear finished sits with the finished tiles', dlv.indexOf("downloads.queue.clear'") > dlv.indexOf('class="fin"'));

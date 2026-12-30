@@ -22,6 +22,8 @@ export const downloads = createDownloads({
 export const unseen = writable<string[]>([]);
 /** Track lists the user opened or closed, by job id (kept across routes; a job not in it follows the default). */
 export const expanded = writable<Record<string, boolean>>({});
+/** Finished job ids, most recently ended first (kept across routes, like expanded). */
+export const endedOrder = writable<string[]>([]);
 
 downloads.onEnd((jobs: Job[]) => {
   // v2 FEAT-13: an end that saved nothing (all skipped, all failed) stays silent

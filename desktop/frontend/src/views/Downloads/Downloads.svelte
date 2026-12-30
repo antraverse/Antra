@@ -13,9 +13,9 @@
   import LogPanel from '../../components/downloads/LogPanel.svelte';
   import RemoteNotice from '../../components/RemoteNotice.svelte';
   import SummaryDialog from '../../components/downloads/SummaryDialog.svelte';
-  import { downloads, unseen, expanded } from './store';
+  import { downloads, unseen, expanded, endedOrder } from './store';
   import { tracksOpen } from '../../lib/queuePrefs';
-  import { banner, finished, linkErrorCopy, artistPaste, createPace, createRates, nextSummary, afterClose, deleteOutcome, queueErrorCopy, isOpen, listed, allOpen, setAll } from '../../lib/downloads';
+  import { banner, finished, endOrder, byEnd, linkErrorCopy, artistPaste, createPace, createRates, nextSummary, afterClose, deleteOutcome, queueErrorCopy, isOpen, listed, allOpen, setAll } from '../../lib/downloads';
   import { pickLibrary, previewLinks, pickPlaylistFile, cancelPreview, onPreviewProgress, downloadSelection, type PreviewResult, type ReleaseView } from '../../lib/account';
   import { stopPreview } from '../../lib/player.svelte';
   import { ShowInFolder, ExportTracklist, DeleteOrphans, DismissOrphans, ClipboardGetText } from '../../lib/api';
@@ -106,7 +106,8 @@
   const left = $derived(waiting.reduce((a, j) => a + Math.max(0, j.counts.total - j.counts.done - j.counts.skipped - j.counts.failed), 0));
   // owner 2026-12-31: running and queued jobs on top as full cards, finished ones below as small tiles, newest first
   const active = $derived($queue.jobs.filter((j) => !finished(j)));
-  const ended = $derived($queue.jobs.filter(finished).reverse());
+  $effect(() => { const jobs = $queue.jobs; endedOrder.update((o) => endOrder(o, jobs)); });
+  const ended = $derived(byEnd($queue.jobs, $endedOrder)); // most recently ended first (QA O13)
   const anyFinished = $derived(ended.length > 0);
   // issue 113: one button opens or closes every job's track list
   const anyListed = $derived(listed(active).length > 0);
@@ -211,7 +212,7 @@
         <p class="t-14 ink-2 num">{left ? t('downloads.queue.left', { count: left }) : t('downloads.queue.nothing')}</p>
       </div>
       <div class="tools">
-        {#if $queue.paused}{#if $queue.reason !== 'unreadable'}<button class="btn quiet" onclick={() => downloads.resume()}><Icon name="play" size={16} />{t('downloads.queue.resume')}</button>{/if}
+        {#if $queue.paused}{#if $queue.reason !== 'unreadable' && waiting.length}<button class="btn quiet" onclick={() => downloads.resume()}><Icon name="play" size={16} />{t('downloads.queue.resume')}</button>{/if}
         {:else if waiting.length}<button class="btn quiet" onclick={() => downloads.pause()}><Icon name="pause" size={16} />{t('downloads.queue.pause')}</button>{/if}
         {#if anyListed}<button class="btn quiet" onclick={() => expanded.set(setAll(active, !everyOpen))}>{everyOpen ? t('downloads.queue.hide_all') : t('downloads.queue.show_all')}</button>{/if}
         {#if waiting.length}<button class="btn quiet" onclick={() => (confirming = true)}>{t('downloads.queue.cancel_all')}</button>{/if}

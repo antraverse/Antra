@@ -154,8 +154,23 @@ export function clockTime(iso: string | null | undefined, now: Date = new Date()
 
 export type Banner = { reason: string; text: string; action?: 'resume'; warn: boolean } | null;
 /** Why the queue does not move. Unknown reasons read as the plain user pause. */
+/** The finished job ids, most recently ended first (QA O13): ids that just ended go in front (newest added first
+ *  when several end between two looks); ids no longer in the queue drop out. */
+export function endOrder(prev: string[], jobs: Job[]): string[] {
+  const done = jobs.filter(finished).map((j) => j.id), now = new Set(done), had = new Set(prev);
+  const fresh = done.filter((id) => !had.has(id)).reverse();
+  return [...fresh, ...prev.filter((id) => now.has(id))];
+}
+/** The finished jobs in endOrder's order. */
+export const byEnd = (jobs: Job[], order: string[]): Job[] => {
+  const at = new Map(order.map((id, i) => [id, i]));
+  return jobs.filter(finished).sort((a, b) => (at.get(a.id) ?? -1) - (at.get(b.id) ?? -1));
+};
+
 export function banner(s: Snapshot): Banner {
   if (!s.paused) return null;
+  // QA O14: a restored or user pause with nothing left to run has nothing to resume
+  if ((s.reason === 'restored' || s.reason === 'user' || s.reason === '') && !s.jobs.some((j) => !finished(j))) return null;
   switch (s.reason) {
     case 'restored': return { reason: 'restored', text: t('downloads.banner.restored'), action: 'resume', warn: false };
     case 'sign_in': return { reason: 'sign_in', text: t('downloads.banner.sign_in'), action: 'resume', warn: true };
