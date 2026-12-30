@@ -8,7 +8,15 @@
   import { t } from '../../lib/i18n';
 
   let { id }: { id: string } = $props();
-  type State = { running: boolean; release: string; total: number; done: number; upgraded: number; no_master: number; failed: number; current: string; notes: string[] };
+  type State = { running: boolean; release: string; total: number; done: number; upgraded: number; no_master: number; failed: number; current: string; notes: string[];
+    bytes: number; size: number; service: string; peer: string; place: number };
+  const mb = (b: number) => (b / 1048576).toFixed(1);
+  function detail(s: State): string {
+    if (s.peer) return t('local.upgrade_peer', { peer: s.peer, place: s.place });
+    if (s.service && s.place > 0) return t('local.upgrade_wait', { service: s.service, place: s.place });
+    if (s.bytes > 0) return s.size > 0 ? t('local.upgrade_bytes', { done: mb(s.bytes), total: mb(s.size) }) : t('local.upgrade_bytes_open', { done: mb(s.bytes) });
+    return t('local.upgrade_looking');
+  }
   let n = $state(0);
   let st = $state<State | null>(null);
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -35,6 +43,7 @@
 
 {#if st?.running}
   <p class="t-12 ink-3" role="status">{t('local.upgrade_running', { done: st.done + 1, total: st.total, current: st.current })}</p>
+  <p class="t-12 ink-3">{detail(st)}</p>
 {:else}
   {#if n > 0}<button class="btn quiet" title={t('local.upgrade_help')} onclick={start}>{t('local.upgrade', { n })}</button>{/if}
   {#if st && st.done > 0}

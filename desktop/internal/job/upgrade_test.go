@@ -51,7 +51,7 @@ func TestUpgradeReplaces(t *testing.T) {
 	}
 	fk.IDsBody = map[string]any{"tidal": "222"}
 	fk.Stream("tidal", "222", flacWith(6000, 24, 96000), "audio/flac")
-	out, err := Upgrade(context.Background(), c, p, upTrack, Config{Format: format.FLAC, Allow16: true, FFmpeg: ff})
+	out, err := Upgrade(context.Background(), c, p, upTrack, Config{Format: format.FLAC, Allow16: true, FFmpeg: ff}, nil)
 	if err != nil || out.Outcome != Upgraded {
 		t.Fatalf("%+v %v", out, err)
 	}
@@ -74,7 +74,7 @@ func TestUpgradeNoMasterKeepsOld(t *testing.T) {
 	p, b := oldFile(t)
 	fk.IDsBody = map[string]any{"tidal": "222"}
 	fk.Stream("tidal", "222", flacWith(6000, 16, 44100), "audio/flac")
-	out, err := Upgrade(context.Background(), c, p, upTrack, Config{Format: format.FLAC, Allow16: true, FFmpeg: ff})
+	out, err := Upgrade(context.Background(), c, p, upTrack, Config{Format: format.FLAC, Allow16: true, FFmpeg: ff}, nil)
 	if err != nil || out.Outcome != NoMaster {
 		t.Fatalf("%+v %v", out, err)
 	}
@@ -97,7 +97,7 @@ func TestUpgradeFailedSwapKeepsOld(t *testing.T) {
 		return old(a, z)
 	}
 	t.Cleanup(func() { renameFile = old })
-	out, err := Upgrade(context.Background(), c, p, upTrack, Config{Format: format.FLAC, Allow16: true, FFmpeg: ff})
+	out, err := Upgrade(context.Background(), c, p, upTrack, Config{Format: format.FLAC, Allow16: true, FFmpeg: ff}, nil)
 	if err == nil || out.Outcome != Failed {
 		t.Fatalf("%+v %v", out, err)
 	}
@@ -116,7 +116,7 @@ func TestUpgradeWrongLengthKeepsOld(t *testing.T) {
 	setSamples(hi, 96000*150) // the new one 150 s
 	fk.IDsBody = map[string]any{"tidal": "222"}
 	fk.Stream("tidal", "222", hi, "audio/flac")
-	out, err := Upgrade(context.Background(), c, p, upTrack, Config{Format: format.FLAC, Allow16: true, FFmpeg: ff})
+	out, err := Upgrade(context.Background(), c, p, upTrack, Config{Format: format.FLAC, Allow16: true, FFmpeg: ff}, nil)
 	if out.Outcome == Upgraded {
 		t.Fatalf("a 150 s file replaced a 200 s one: %+v %v", out, err)
 	}

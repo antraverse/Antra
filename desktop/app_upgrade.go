@@ -25,6 +25,11 @@ type UpgradeState struct {
 	NoMaster int      `json:"no_master"`
 	Failed   int      `json:"failed"`
 	Current  string   `json:"current"`
+	Bytes    int64    `json:"bytes"` // the current file: bytes fetched so far, and its size (0 = unknown)
+	Size     int64    `json:"size"`
+	Service  string   `json:"service"` // the current file waits: for this source, at Place (Peer: in that Soulseek peer's queue)
+	Peer     string   `json:"peer"`
+	Place    int      `json:"place"`
 	Notes    []string `json:"notes"` // "<title>: <why>" for every file kept after a failed check or swap
 }
 
@@ -101,11 +106,24 @@ func (a *App) UpgradeRelease(releaseID string) error {
 		defer release()
 		for i, p := range paths {
 			upgMu.Lock()
-			a.upgradeState().Current = tracks[i].Title
-			upgMu.Unlock()
-			r, err := job.Upgrade(ctx, acc.lane, p, tracks[i], cfg)
-			upgMu.Lock()
 			s := a.upgradeState()
+			s.Current, s.Bytes, s.Size, s.Service, s.Peer, s.Place = tracks[i].Title, 0, 0, "", "", 0
+			upgMu.Unlock()
+			// QA O10: a 3-minute upgrade showed only "Upgrading 1 of 1"; show the wait, then the bytes
+			wctx := job.WithWaitReport(ctx, func(w job.Wait) {
+				upgMu.Lock()
+				s := a.upgradeState()
+				s.Service, s.Peer, s.Place = w.Service, w.Peer, w.Position
+				upgMu.Unlock()
+			})
+			r, err := job.Upgrade(wctx, acc.lane, p, tracks[i], cfg, func(done, total int64) {
+				upgMu.Lock()
+				s := a.upgradeState()
+				s.Bytes, s.Size, s.Service, s.Peer, s.Place = done, total, "", "", 0
+				upgMu.Unlock()
+			})
+			upgMu.Lock()
+			s = a.upgradeState()
 			s.Done++
 			switch r.Outcome {
 			case job.Upgraded:
@@ -127,7 +145,7 @@ func (a *App) UpgradeRelease(releaseID string) error {
 		}
 		upgMu.Lock()
 		s := a.upgradeState()
-		s.Running, s.Current = false, ""
+		s.Running, s.Current, s.Bytes, s.Size, s.Service, s.Peer, s.Place = false, "", 0, 0, "", "", 0
 		upgMu.Unlock()
 	}()
 	return nil

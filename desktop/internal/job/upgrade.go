@@ -43,7 +43,8 @@ const lengthSlack = 3.0
 // a temporary folder beside it. The new file must be 24-bit FLAC of the same length; only then is the old
 // one renamed aside, the new one renamed in, and the old one deleted. Any failure leaves old as it was.
 // cfg is the user's; Upgrade asks for FLAC 24-bit without the 16-bit fallback and writes no sidecars.
-func Upgrade(ctx context.Context, c *freelane.Client, old string, t meta.Track, cfg Config) (UpgradeResult, error) {
+// progress (may be nil) gets the new file's bytes as they arrive.
+func Upgrade(ctx context.Context, c *freelane.Client, old string, t meta.Track, cfg Config, progress func(done, total int64)) (UpgradeResult, error) {
 	if !strings.EqualFold(filepath.Ext(old), ".flac") {
 		return UpgradeResult{Outcome: Already, Why: "not a FLAC file"}, nil
 	}
@@ -67,7 +68,7 @@ func Upgrade(ctx context.Context, c *freelane.Client, old string, t meta.Track, 
 	f := &cfg.Files
 	f.CoverFile, f.ArtistImage, f.LyricsFile, f.CUE, f.NFO, f.JSON = false, false, false, false, false, false
 	f.Post.Enabled = false
-	r, err := DownloadTrack(ctx, c, tempPlacer{tmp}, t, cfg, nil)
+	r, err := DownloadTrack(ctx, c, tempPlacer{tmp}, t, cfg, progress)
 	if ctx.Err() != nil {
 		return UpgradeResult{Outcome: Failed, Why: "cancelled"}, ctx.Err()
 	}
