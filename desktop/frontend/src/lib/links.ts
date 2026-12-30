@@ -13,5 +13,5 @@ export const COMMUNITY = [
   { id: 'telegram', url: TELEGRAM_URL, icon: 'send' },
   { id: 'discord', url: DISCORD_URL, icon: 'messages-square' },
 ] as const;
-// The public status page (one row per music service; Antra and Antra-GO tabs are coming). Go reads its status.json.
+// The public status page (one row per music service, with an Antra tab and an Antra-GO tab). Go reads its status.json.
 export const STATUS_URL = 'https://status.anandserver.cfd/';

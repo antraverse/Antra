@@ -141,7 +141,7 @@ Antra 3.0.0 shows the same message for every sign-in problem. From 3.0.1 on, the
 
 <br>
 
-A free account has a daily download allowance; the app shows what is left and when it resets. Antra downloads one track at a time, and when the free servers are busy you wait your turn in a short queue. The [status page](https://status.anandserver.cfd/) shows which sources work right now and how long the wait is.
+A free account can download 1,000 tracks a day; the app shows what is left and when it resets. Antra downloads one track at a time, and when the free servers are busy you wait your turn in a short queue. The [status page](https://status.anandserver.cfd/) shows which sources work right now and how long the wait is.
 
 </details>
 
@@ -199,16 +199,16 @@ Each row in the download queue shows the source and the quality it got (for exam
 |  | Antra (this app) | Antra-GO |
 |:--|:--|:--|
 | **Price** | Free | For supporters on [Patreon](https://www.patreon.com/cw/AntraVerse) |
-| **Getting in** | A free Antra account; you sign in through your browser | A supporter key; one key works on three computers |
-| **Downloads per day** | A daily allowance; the app shows what is left | Unlimited, no daily limit |
+| **Getting in** | A free Antra account: a username and password, no email, about 5 seconds; you sign in through your browser | A supporter key; one key works on three computers |
+| **Downloads per day** | 1,000 tracks a day; the app shows what is left | Unlimited, no daily limit |
 | **Downloads at once** | One track at a time | Up to 4 at once (you pick 1 to 4) |
-| **Server accounts** | The shared free pool | Its own pools, apart from the free one (rolling out) |
+| **Server accounts** | The free pool | Its own supporter pools, apart from the free one |
 | **When it is busy** | A fair queue: you may wait up to about 25 seconds for your turn | No free-lane queue. Expected to stay fast, but not guaranteed |
-| **Status page** | [status.anandserver.cfd](https://status.anandserver.cfd/), Antra-Free tab coming | Same page, Antra-GO tab coming |
+| **Status page** | [status.anandserver.cfd](https://status.anandserver.cfd/), Antra tab | Same page, Antra-GO tab |
 | **Sources and quality** | Lossless and hi-res from the same music services | The same, plus Dolby Atmos and a player to listen before you keep |
 | **Source code** | Source available ([Elastic-2.0](LICENSE)) | Closed |
 
-**Why Antra-GO is faster.** Antra downloads one track at a time, and when the free lane is busy you wait your turn in a short queue. Antra-GO downloads up to four tracks at once, so albums and playlists finish sooner. It is also moving to its own server accounts, apart from the free ones, so a busy free lane does not slow it down; that split is rolling out now.
+**Why Antra-GO is faster.** Antra downloads one track at a time, and when the free lane is busy you wait your turn in a short queue. Antra-GO downloads up to four tracks at once, so albums and playlists finish sooner. It also has its own server accounts, apart from the free ones, so a busy free lane does not slow it down.
 
 **Only in Antra-GO.** Antra-GO is also a full music app, so it does a lot the free app does not:
 
