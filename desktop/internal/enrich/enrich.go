@@ -367,8 +367,15 @@ func enrichTrack(lk *lookup, t *meta.Track) {
 	if t.PreviewURL == "" {
 		t.PreviewURL = src.PreviewURL
 	}
-	if t.Album == "" { // a lone YouTube Music song: the album its recording was found on (v2 filled it too)
+	if t.Album == "" && src.Album != "" { // a lone YouTube Music song: the album its recording was found on (v2 filled it too)
+		// its art is a video frame: take that album's cover and the song's place on it (QA301-B4)
 		t.Album = src.Album
+		if src.ArtURL != "" {
+			t.ArtURL = src.ArtURL
+		}
+		if t.TrackNumber == 0 {
+			t.TrackNumber, t.DiscNumber = src.TrackNumber, src.DiscNumber
+		}
 	}
 	if t.ReleaseDate == "" && t.Year == 0 {
 		t.ReleaseDate, t.Year = src.ReleaseDate, src.Year
