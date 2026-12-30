@@ -8,7 +8,7 @@ export type RowState = 'queued' | 'running' | 'done' | 'skipped' | 'failed';
 export interface Row { id: string; title: string; artist: string; state: RowState; kind: string; err: string; notes: string[] | null; tried?: string[] | null;
   done: number; total: number; quality: string; source: string; file: string; wait?: Wait | null }
 /** B4: a running row waiting in a source's line (Go queue.WaitView). position 0 = not told. */
-export interface Wait { service: string; position: number; length: number; seconds: number }
+export interface Wait { service: string; peer?: string; position: number; length: number; seconds: number }
 export interface Counts { done: number; skipped: number; failed: number; total: number }
 export interface Summary { Done: number; Skipped: number; Failed: number; DailyLimit: number; Cancelled: boolean; SignedOut: boolean;
   Reset?: string | null; Notes: string[] | null; Orphans: string[] | null; Pruned: string[] | null }
@@ -213,6 +213,8 @@ export function transferText(r: Row, rate = 0): string {
 const SERVICE_NAMES: Record<string, string> = { tidal: 'TIDAL', qobuz: 'Qobuz', amazon: 'Amazon Music', deezer: 'Deezer', apple: 'Apple Music' };
 /** B4 wait line: "Waiting for TIDAL, #3 of 9 in line · next try in 2 s" (or without the place when not told). */
 export function waitText(w: Wait): string {
+  // Soulseek: the file waits in one peer's upload queue (no retry timer)
+  if (w.peer) return num(w.position) > 0 ? t('downloads.rate.queue_place', { peer: w.peer, pos: num(w.position) }) : t('downloads.rate.queue', { peer: w.peer });
   const service = SERVICE_NAMES[w.service] ?? w.service, s = secs(num(w.seconds));
   return num(w.position) > 0
     ? t('downloads.rate.wait_place', { service, pos: num(w.position), len: Math.max(num(w.length), num(w.position)), s })

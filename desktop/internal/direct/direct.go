@@ -34,6 +34,27 @@ type Source interface {
 	Open(ctx context.Context, r Result, from int64) (*freelane.Stream, error)
 }
 
+// PeerReport hears how a peer transfer goes, for a source that fetches the whole file before it streams
+// it (Soulseek): Queued while the file waits in the peer's upload queue (place 0 = not told), Progress
+// once bytes move. Either may be nil.
+type PeerReport struct {
+	Queued   func(peer string, place int)
+	Progress func(done, total int64)
+}
+
+type peerKey struct{}
+
+// WithPeerReport has a source's Open tell r about its peer transfer.
+func WithPeerReport(ctx context.Context, r PeerReport) context.Context {
+	return context.WithValue(ctx, peerKey{}, r)
+}
+
+// PeerReportOf is the report WithPeerReport put on ctx (zero when none).
+func PeerReportOf(ctx context.Context) PeerReport {
+	r, _ := ctx.Value(peerKey{}).(PeerReport)
+	return r
+}
+
 // newHTTP is the client every direct source uses. No Client.Timeout: it would cut a slow
 // body read; JSON calls bound themselves with a context and reads with the job's context.
 func newHTTP() *http.Client {

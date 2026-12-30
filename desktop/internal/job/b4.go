@@ -10,6 +10,7 @@ import (
 // wait line (busy only; 0 = not known) and how long until the next try.
 type Wait struct {
 	Service          string
+	Peer             string // Soulseek: the file waits in this peer's upload queue (Seconds unused)
 	Position, Length int
 	Seconds          int
 }

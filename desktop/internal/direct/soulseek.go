@@ -389,6 +389,7 @@ func (s *Soulseek) fetch(ctx context.Context, c *slskd.Client, dir string, x sls
 		c.Cancel(dctx, x.user, tr.ID) // drops it from slskd's list either way
 	}()
 	start, moved, last := time.Now(), time.Now(), int64(-1)
+	rep := PeerReportOf(ctx)
 	for {
 		t, err := c.Transfer(ctx, x.user, tr.ID)
 		switch {
@@ -412,6 +413,16 @@ func (s *Soulseek) fetch(ctx context.Context, c *slskd.Client, dir string, x sls
 		}
 		if t.BytesTransferred != last {
 			last, moved = t.BytesTransferred, time.Now()
+		}
+		switch {
+		case t.BytesTransferred == 0 && rep.Queued != nil:
+			place := 0
+			if t.PlaceInQueue != nil {
+				place = *t.PlaceInQueue
+			}
+			rep.Queued(x.user, place)
+		case t.BytesTransferred > 0 && rep.Progress != nil:
+			rep.Progress(t.BytesTransferred, x.f.Size)
 		}
 		now := time.Now()
 		switch {
