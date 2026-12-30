@@ -124,6 +124,19 @@ Antra downloads through Antra's own servers, and an account lets each person get
 </details>
 
 <details>
+<summary><b>Sign-in says "Signing in did not work. Try again."</b></summary>
+
+<br>
+
+Most often your Antra account is new. A new account can use the app about **1 hour** after you create it on the website. Wait, then click Sign in again. A VPN does not help with this, so you do not need one.
+
+If you use a VPN, it can also be the other reason: one network can sign in only a few times a day, and a VPN address is shared with many people. Sign in once without the VPN, or try again the next day.
+
+Antra 3.0.0 shows the same message for every sign-in problem. From 3.0.1 on, the app tells you the real reason and how long to wait.
+
+</details>
+
+<details>
 <summary><b>What are the free limits?</b></summary>
 
 <br>
