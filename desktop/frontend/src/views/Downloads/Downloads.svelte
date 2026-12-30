@@ -281,5 +281,6 @@
   .fin { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule); }
   .fbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
   .fbar .btn { margin-right: -10px; }
-  .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+  .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(240px, 22cqi, 380px), 1fr)); gap: clamp(8px, 0.8cqi, 14px); }
+  /* the tiles grow with the window (owner 2026-12-31: too small on a full-screen window); .content is the container */
 </style>

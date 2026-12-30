@@ -714,3 +714,35 @@ func TestRowWaitShownThenCleared(t *testing.T) {
 	next <- struct{}{}
 	q.Wait()
 }
+
+// QA301-B6: Cancel all on a restored queue lifts the "restored" pause, so the next download starts on its own,
+// and a reopened queue with nothing pending is not paused (also for a file an older build saved that way).
+func TestCancelAllLiftsRestoredPause(t *testing.T) {
+	s := &stub{fn: func(ctx context.Context, w Work, ev func(job.RowEvent)) job.Summary {
+		<-ctx.Done()
+		return job.Summary{}
+	}}
+	q, p := open(t, s)
+	q.Pause()
+	q.Add("A", "", "album", tracks("a", 2), true, nil)
+	q.Close()
+	q2 := Open(p, s.run)
+	if sn := q2.Snapshot(); !sn.Paused || sn.Reason != ReasonRestored {
+		t.Fatalf("not restored: %+v", sn)
+	}
+	q2.CancelAll()
+	if sn := q2.Snapshot(); sn.Paused {
+		t.Fatalf("still paused after Cancel all: %+v", sn)
+	}
+	q2.Close()
+	q3 := Open(p, s.run)
+	t.Cleanup(q3.Close)
+	if sn := q3.Snapshot(); sn.Paused {
+		t.Fatalf("reopened paused with nothing to resume: %+v", sn)
+	}
+	q3.Pause() // a user pause is the user's: Cancel all keeps it
+	q3.CancelAll()
+	if sn := q3.Snapshot(); !sn.Paused || sn.Reason == ReasonRestored {
+		t.Fatalf("user pause lost: %+v", sn)
+	}
+}

@@ -309,7 +309,7 @@ const S = (jobs, extra = {}) => ({ paused: false, reason: '', reset_at: null, jo
     ok('header Resume only with work left', /\$queue\.reason !== 'unreadable' && waiting\.length/.test(dlv));
   }
   const grpSl = fs.readFileSync(path.join(__dirname, 'src/components/downloads/Group.svelte'), 'utf8');
-  ok('a job on Soulseek offers See in slskd, opening its web page', /r\.source === 'soulseek' \|\| !!r\.wait\?\.peer/.test(grpSl) && /\{#if onSoulseek\}/.test(grpSl) && /await OpenSoulseekWeb\(\)/.test(grpSl));
+  ok('a job on Soulseek offers See in slskd, opening its web page', /r\.source === 'soulseek' \|\| !!r\.wait\?\.peer/.test(grpSl) && /slskJobs\.add\(job\.id\)/.test(grpSl) && /return slskJobs\.has\(job\.id\)/.test(grpSl) && /\{#if onSoulseek\}/.test(grpSl) && /await OpenSoulseekWeb\(\)/.test(grpSl));
   ok('Clear finished sits with the finished tiles', dlv.indexOf("downloads.queue.clear'") > dlv.indexOf('class="fin"'));
   ok('every card follows the view open state', /open=\{isOpen\(\$expanded, job\.id, \$tracksOpen\)\}/.test(dlv));
   ok('a card toggle goes to the view, not local state', /onclick=\{\(\) => ontoggle\(job\.id, !open\)\}/.test(grp) && !/let open = \$state/.test(grp));

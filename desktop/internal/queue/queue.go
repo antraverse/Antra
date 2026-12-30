@@ -237,8 +237,25 @@ func Open(path string, run Runner) *Queue {
 	if pending {
 		q.f.Paused, q.f.Reason = true, ReasonRestored
 		q.saveLocked()
+	} else if q.f.Paused && q.f.Reason == ReasonRestored { // a file saved by an older build after Cancel all (QA301-B6)
+		q.f.Paused, q.f.Reason = false, ""
+		q.saveLocked()
 	}
 	return q
+}
+
+// idleRestoreLocked lifts a "restored" pause once nothing is left to resume (QA301-B6: after Cancel all the next
+// download sat paused under "Picked up where you left off"). Other pauses (user, sign-in, limit, folder) stay.
+func (q *Queue) idleRestoreLocked() {
+	if !q.f.Paused || q.f.Reason != ReasonRestored {
+		return
+	}
+	for _, j := range q.f.Jobs {
+		if j.State == "queued" || j.State == "running" {
+			return
+		}
+	}
+	q.f.Paused, q.f.Reason = false, ""
 }
 
 func newID() string {
@@ -591,6 +608,7 @@ func (q *Queue) Cancel(jobID string) {
 			q.stopLocked(j)
 		}
 	}
+	q.idleRestoreLocked()
 	q.saveLocked()
 }
 
@@ -602,6 +620,7 @@ func (q *Queue) CancelAll() {
 			q.stopLocked(j)
 		}
 	}
+	q.idleRestoreLocked()
 	q.saveLocked()
 }
 

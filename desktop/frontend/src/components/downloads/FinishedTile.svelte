@@ -34,14 +34,14 @@
 </li>
 
 <style>
-  .tile { display: flex; align-items: center; gap: 2px; min-width: 0; padding: 6px; border-radius: 12px; background: var(--surface); }
-  .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+  .tile { --cv: clamp(44px, 4.2cqi, 84px); display: flex; align-items: center; gap: 2px; min-width: 0; padding: clamp(6px, 0.6cqi, 10px); border-radius: 12px; background: var(--surface); }
+  .body { flex: 1; min-width: 0; display: flex; align-items: center; gap: clamp(10px, 1cqi, 16px); padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
   .body:disabled { cursor: default; }
-  img, .ph { width: 44px; height: 44px; flex: none; border-radius: 8px; object-fit: cover; }
+  img, .ph { width: var(--cv); height: var(--cv); flex: none; border-radius: 8px; object-fit: cover; }
   .ph { display: grid; place-items: center; background: var(--control); color: var(--ink-3); }
   .txt { display: flex; flex-direction: column; min-width: 0; }
   .name, .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .name { color: var(--ink); }
+  .name { color: var(--ink); font-size: clamp(var(--fs-14), 1.05cqi, var(--fs-16)); }
   .line { color: var(--ink-3); }
   .line.bad { color: var(--negative); }
   .acts { display: flex; flex: none; }

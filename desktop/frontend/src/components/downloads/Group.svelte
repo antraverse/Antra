@@ -1,3 +1,9 @@
+<script lang="ts" module>
+  // jobs seen on Soulseek: the peer wait clears when the transfer starts and the source is set only once a row is
+  // saved, so the button would vanish mid-transfer (QA301-B7); kept for the app's life, across routes
+  const slskJobs = new Set<string>();
+</script>
+
 <script lang="ts">
   // One job (from Antra-GO's Group): its developing cover, name, "9 of 14", one state line, failed rows inline, all rows on
   // demand, and the actions that fit (Cancel while it waits or runs; Retry failed, Summary and Export once it ended).
@@ -41,7 +47,10 @@
   });
 
   // owner 2026-12-31: Soulseek's own page shows the whole transfer (peers, queue, speed); offer it where Soulseek is at work
-  const onSoulseek = $derived(job.rows.some((r) => r.source === 'soulseek' || !!r.wait?.peer));
+  const onSoulseek = $derived.by(() => {
+    if (job.rows.some((r) => r.source === 'soulseek' || !!r.wait?.peer || r.wait?.service === 'soulseek')) slskJobs.add(job.id);
+    return slskJobs.has(job.id);
+  });
   async function openSlskd() {
     try {
       const st = (await SoulseekStatus()) as { web_user: string; web_pass: string };

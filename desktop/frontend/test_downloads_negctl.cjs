@@ -19,6 +19,7 @@ const SAB = [
   [T, 'src/lib/downloads.ts', 'return [...fresh, ...prev.filter((id) => now.has(id))];', 'return [...prev.filter((id) => now.has(id)), ...fresh];', 'a job that just ended goes to the back'],
   [T, 'src/lib/downloads.ts', "  if ((s.reason === 'restored' || s.reason === 'user' || s.reason === '') && !s.jobs.some((j) => !finished(j))) return null;\n", '', 'Resume banner over an empty queue'],
   [T, 'src/components/downloads/Group.svelte', "{#if onSoulseek}", "{#if false}", 'See in slskd never shows'],
+  [T, 'src/components/downloads/Group.svelte', "    return slskJobs.has(job.id);", "    return job.rows.some((r) => !!r.wait?.peer);", 'See in slskd vanishes once the transfer starts'],
   [T, 'src/components/downloads/Group.svelte', 'onclick={() => ontoggle(job.id, !open)}', 'onclick={() => ontoggle(job.id, open)}', 'a card toggle never flips'],
   [T, 'src/components/downloads/Group.svelte', '{#if src}<p class="t-12 src num">{src}</p>{/if}', '', 'card hides the per-service line'],
   [T, D, "j.state === 'running' || (j.state === 'queued' && !s.paused)", "j.state === 'running' || j.state === 'queued'", 'a paused queue polls at 500 ms'],
