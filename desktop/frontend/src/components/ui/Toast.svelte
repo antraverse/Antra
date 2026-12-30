@@ -16,7 +16,7 @@
       <li class="toast t-14" class:err={t.tone === 'error'} animate:flip={{ duration: still() ? 0 : durations.t3, easing: cubic }}
         out:fly={{ y: still() ? 0 : 10, duration: durations.t2, easing: cubic }}
         onpointerenter={() => hold(t.id)} onpointerleave={() => release(t.id)} onfocusin={() => hold(t.id)} onfocusout={() => release(t.id)}>
-        <span class="text">{t.text}</span>
+        <span class="text" title={t.text}>{t.text}</span>
         {#if t.action}
           <button class="act" onclick={() => { t.action?.run(); dismiss(t.id); }}>{t.action.label}</button>
         {/if}
@@ -34,7 +34,8 @@
     padding: 6px 6px 6px 16px; min-height: 44px; border-radius: 14px; background: var(--raised); color: var(--ink);
     animation: in var(--t-3, 320ms) var(--ease-out, ease);
   }
-  .text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; }
+  /* QA301-B5: wraps, so advice after the first clause is not cut off (toasts are one or two sentences) */
+  .text { flex: 1; min-width: 0; padding: 4px 8px 4px 0; overflow-wrap: anywhere; }
   .err .text::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--negative); margin: 0 10px 2px 0; }
   .act { height: 32px; padding: 0 12px; border-radius: var(--r-pill); font-weight: 600; color: var(--ink); }
   .act:hover { background: var(--control); }
