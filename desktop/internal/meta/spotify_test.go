@@ -371,3 +371,13 @@ func TestExplicit(t *testing.T) {
 }
 
 func ptrBool(b bool) *bool { return &b }
+
+func TestTrackTakesAlbumTotal(t *testing.T) { // QA301-B4b: a YouTube Music song matched on Spotify had "3", not "3/10"
+	var tr spTrack
+	if err := json.Unmarshal([]byte(`{"name":"Song","trackNumber":3,"discNumber":1,"albumOfTrack":{"name":"Love Songs","tracks":{"totalCount":10}}}`), &tr); err != nil {
+		t.Fatal(err)
+	}
+	if g := tr.toTrack(tr.AlbumOfTrack); g.TrackNumber != 3 || g.TrackTotal != 10 {
+		t.Fatalf("track %d/%d", g.TrackNumber, g.TrackTotal)
+	}
+}

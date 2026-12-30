@@ -455,6 +455,9 @@ type spAlbumRef struct {
 	Artists  spArtists `json:"artists"`
 	CoverArt spImage   `json:"coverArt"`
 	Date     spDate    `json:"date"`
+	Tracks   struct {
+		TotalCount int `json:"totalCount"`
+	} `json:"tracks"` // getTrack's albumOfTrack has it (live 2026-12-31); album pages set their own total
 }
 
 type spTrack struct {
@@ -504,7 +507,7 @@ func (t spTrack) toTrack(album spAlbumRef) Track {
 	}
 	tr := Track{SpotifyID: t.id(), Title: t.Name, Artists: artists, Album: album.Name, DurationMs: dur,
 		TrackNumber: t.TrackNumber, DiscNumber: t.DiscNumber, Explicit: t.explicit(),
-		ArtURL: album.CoverArt.best(), ReleaseDate: album.Date.String(), Source: "spotify"}
+		ArtURL: album.CoverArt.best(), ReleaseDate: album.Date.String(), Source: "spotify", TrackTotal: album.Tracks.TotalCount}
 	if len(artists) > 0 {
 		tr.Artist = artists[0]
 	}
