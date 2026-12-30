@@ -21,6 +21,7 @@
 </p>
 
 <p align="center">
+  <a href="https://antraverse.app/"><b>Website</b></a> &nbsp;·&nbsp;
   <a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
   <a href="https://github.com/antraverse/Antra-Go">Antra-GO</a> &nbsp;·&nbsp;
@@ -33,7 +34,7 @@
   <img src="assets/readme/library-light.webp" width="100%" alt="The Antra window showing Downloaded Music: a grid of album covers with titles, composers and years.">
 </picture>
 
-Free for Windows, macOS and Linux. One app, nothing else to install.
+Free for Windows, macOS and Linux. One app, nothing else to install. Everything Antra, the web app, Antra-GO and the Android app, starts at **[antraverse.app](https://antraverse.app/)**.
 
 Links work from Spotify, Apple Music, TIDAL, Qobuz, Deezer, Amazon Music, YouTube Music and SoundCloud. Antra is an independent project and is not affiliated with or endorsed by any of these services.
 
@@ -47,7 +48,7 @@ Links work from Spotify, Apple Music, TIDAL, Qobuz, Deezer, Amazon Music, YouTub
 | Linux (x86-64), any distribution | [**Antra-Linux.flatpak**](https://github.com/antraverse/Antra/releases/latest/download/Antra-Linux.flatpak) | Nothing else needed. Install with `flatpak install --user Antra-Linux.flatpak`. Does not update itself. |
 | Linux (x86-64) with WebKitGTK | [**Antra-Linux.AppImage**](https://github.com/antraverse/Antra/releases/latest/download/Antra-Linux.AppImage) | Needs `webkit2gtk-4.1` (Ubuntu/Debian `libwebkit2gtk-4.1-0`, Fedora `webkit2gtk4.1`, Arch `webkit2gtk-4.1`). Updates itself. |
 
-Every release lists all files and their changes on the [releases page](https://github.com/antraverse/Antra/releases). From 3.0.1 on, `SHA256SUMS.txt` there holds the checksum of every file.
+Every release lists all files and their changes on the [releases page](https://github.com/antraverse/Antra/releases). `SHA256SUMS.txt` there holds the checksum of every file.
 
 Downloads need a free Antra account. Antra opens your browser to sign you in, so the app never sees your password. A free account has a daily download allowance.
 
@@ -102,6 +103,13 @@ Every file gets its cover, tags and lyrics, and lands in an Artist / Album folde
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/album-dark.webp">
   <img src="assets/readme/album-light.webp" width="100%" alt="A downloaded album open in Antra: large cover, title, composer and year, Play and Shuffle buttons, and the track list with lengths.">
 </picture>
+
+### Soulseek, when nothing else has it
+
+An opt-in last source (Settings → Sources & sync → Soulseek) for rare albums, limited pressings and out-of-print releases. When no other source has a track, Antra searches the files people share on the Soulseek network. It downloads and runs its own copy of [slskd](https://github.com/slskd/slskd) for this (about 55 MB, once), makes a Soulseek account for you or uses yours, and shows your place in the other person's upload queue, then the download. **See in slskd** on a release opens slskd's own page in your browser to watch every transfer. Vinyl rips are never used.
+
+> [!IMPORTANT]
+> The Soulseek network runs on sharing, and the files on it belong to the people who share them. Use it fairly: download what you need, at a pace that leaves room for others, and share back. Downloading copyrighted music you have no right to may be illegal where you live, and you alone are responsible for what you download. Soulseek is off until you turn it on.
 
 ### Check what you have
 
@@ -231,6 +239,7 @@ Antra runs two helper programs as separate processes. On Windows they are packed
 
 - **ffmpeg**: an audio-only FFmpeg build ([FFmpeg-Audio](https://github.com/antraverse/FFmpeg-Audio)), LGPL 2.1 or later, with LAME (LGPL) and Opus (BSD). The full source and build scripts are in that repository. To use your own build, put it next to Antra or set `ANTRA_FFMPEG`.
 - **fpcalc**: [Chromaprint](https://github.com/acoustid/chromaprint), LGPL 2.1 or later, for the optional audio fingerprint check. Swap it the same way, or set `ANTRA_FPCALC`.
+- **slskd** (only if you turn Soulseek on): [slskd](https://github.com/slskd/slskd), AGPL 3.0. It is not shipped with Antra: the app downloads the official release from slskd's GitHub the first time you use Soulseek and runs it unmodified.
 
 The licence texts ship with every build and are shown in **Settings → About**.
 

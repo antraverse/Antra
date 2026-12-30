@@ -2,7 +2,8 @@
   // Settings > About: version, whether FFmpeg was found, and the licences of what ships in the window.
   import { onMount } from 'svelte';
   import { t } from '../../lib/i18n';
-  import { Version, FFmpegFound, ReportIssue, ResetApp } from '../../lib/api';
+  import { Version, FFmpegFound, ReportIssue, ResetApp, OpenExternal } from '../../lib/api';
+  import { WEBSITE_URL } from '../../lib/links';
   import Dialog from '../../components/ui/Dialog.svelte';
   import { toast } from '../../lib/toast';
   import Row from '../../components/settings/Row.svelte';
@@ -58,6 +59,11 @@
 </script>
 
 <div data-key="version"><Row label={t('settings.version')}><p class="t-14 num">{version}</p></Row></div>
+<div data-key="website">
+  <Row label={t('settings.website')} help={t('settings.website_help')}>
+    <button class="btn imp" onclick={() => void OpenExternal(WEBSITE_URL).catch(() => {})}>antraverse.app</button>
+  </Row>
+</div>
 <div class="jump" data-key="check_updates">
   <Row label={t('update.row')} help={t('update.row_help')} saved={saved.check_updates}>
     {#if prefs && !off}<Switch label={prefs.check_updates ? t('settings.on') : t('settings.off')} name={upRow.label} checked={!!prefs.check_updates} onchange={(v) => set('check_updates', v)} />{/if}

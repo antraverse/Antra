@@ -1,60 +1,140 @@
-## Antra 3.0.1: readable covers, fewer missed tracks
+## Antra 3.0.1: Soulseek, 24-bit upgrades and fewer missed tracks
 
-Fixes and small improvements to Antra 3. Your settings, queue and library carry over; the app updates itself (Settings > About).
+Fixes and new features for Antra 3. Your settings, queue and library carry over, and Antra 3.0.0 offers this update by itself (**Settings → About**). Everything about Antra, the web app, Antra-GO and the Android app now starts at **[antraverse.app](https://antraverse.app/)**.
 
-- **Sources page:** a new sidebar page lists every source, the best quality it gives, which links you can paste, and whether it is working right now. It links to your source settings and compares Antra with Antra-GO.
-- **More tracks found in FLAC:** when no other source has a track, Antra now tries Apple Music last and saves it as FLAC (ALAC converted without loss).
-- **Downloads recover on their own:** a track that fails because the connection dropped or a source was busy is retried automatically, and a stalled download resumes instead of hanging.
-- **Apple Music links** now stream the exact song you linked first.
-- **Covers fixed in MP3 and Opus files** ([#112](https://github.com/antraverse/Antra/issues/112)): MP3 covers showed as blank (0x0) in other players and tag editors, and Opus files had no cover at all. Download a track again to get a readable cover.
-- **The Log window works on Windows:** it was always empty. It now shows what each source answered, which helps when you ask for support.
-- **ALAC plays in the built-in player** on Windows, and on Linux the player converts audio the system cannot decode, so previews are not silent.
-- **Clearer messages:** sign-in says why it failed and how long to wait. 3.0.0 said only "Signing in did not work" for every problem; the most common one is a new account, which can use the app about 1 hour after it is created (a VPN does not change this). Other reasons it now names: too many devices, too many sign-ins from one network (common on shared VPN addresses); an Audible link says audiobooks are not supported; a SoundCloud track with no store copy says it may be a SoundCloud-only upload.
-- **Fewer missed tracks:** when no source has a track under its own ISRC (for example a remaster only one store carries), Antra looks the song up again and tries its other ISRC. Titles made only of symbols now match, an explicit track no longer downloads as the clean version, and TIDAL and Qobuz playlist links wait longer for their track list instead of failing.
-- **Soulseek, opt-in** (Settings > Sources > Soulseek): when no other source has a track, Antra searches files people share on the Soulseek network. It downloads and runs its own slskd for this (about 55 MB, once). The Downloads row shows your place in the peer's upload queue, then the bytes, speed and time left. A release on Soulseek has a "See in slskd" button that opens Soulseek's own page in your browser, to watch every transfer.
-- **Upgrade to 24-bit:** in Downloaded Music, an album with 16-bit FLAC files offers "Upgrade to 24-bit". Antra looks for a 24-bit master of each file and replaces a file only after the new one is checked. Your own tags (cover, date, genre, store ids) are kept, vinyl rips are never used, and the album page shows the queue place and download progress of each file.
-- **YouTube Music songs** get the cover and track number of the album they are on, instead of the video thumbnail.
+- **Soulseek, opt-in** (**Settings → Sources & sync → Soulseek**): when no other source has a track, Antra searches the files people share on the Soulseek network. It downloads and runs its own copy of [slskd](https://github.com/slskd/slskd) for this (about 55 MB, once). The Downloads card shows your place in the other person's upload queue, then the bytes, speed and time left, and **See in slskd** opens slskd's own page in your browser to watch every transfer. Vinyl rips are never used.
+- **Upgrade to 24-bit:** in Downloaded Music, an album with 16-bit FLAC files offers **Upgrade to 24-bit**. Antra looks for a 24-bit master of each file and replaces a file only after the new one is checked. Your own tags (cover, date, genre, store ids) are kept, and the album page shows each file's queue place and download progress.
 - **Highest sample rate** setting ([#114](https://github.com/antraverse/Antra/issues/114)): lossless files above it are resampled down within their family (176.4 kHz to 88.2 kHz, 192 kHz to 96 kHz), and Antra prefers a master already at or under it.
-- **Busy sources wait in line:** when a free source is busy, the track waits and says where it is ("Waiting for TIDAL, #3 of 9 in line"), then tries again on its own instead of failing.
-- **Safer resume:** a resumed download first checks that the file on the server did not change, so parts of two different files are never joined. A lossless download stops early when the stream turns out to be AAC, E-AC-3 or Opus, and the next source is tried, instead of downloading the whole file first.
-- **Qobuz links keep their edition** ([#91](https://github.com/antraverse/Antra/issues/91)): a Qobuz link downloads the remaster or edition you linked.
-- **Reset Antra** (Settings > About): signs you out, deletes Antra's settings, queue, history, caches and saved sign-in on this computer, and restarts it as a fresh install. Your music files are not touched.
-- **Report an issue** (Settings): opens a new GitHub issue filled in with the app version, your system and the last log lines, secrets removed. Nothing is sent until you submit it on GitHub.
-- **[PRIVACY.md](https://github.com/antraverse/Antra/blob/main/PRIVACY.md)** lists every server the app talks to and what each keeps.
-- **Apple Music albums** show the length and explicit tag of songs that cannot be streamed.
-- **Downloads page:** what is downloading or waiting is on top; finished releases sit below as small tiles (the most recently ended first) with Clear finished. A tile opens its summary and keeps Retry failed and Show in folder.
-- **Download summary can be turned off** ([#113](https://github.com/antraverse/Antra/issues/113)): Settings > Appearance has switches for the summary pop-up and for opening track lists. The Downloads page has a Show all / Hide all tracks button.
-- **Lyrics file:** a new switch saves a `.lrc` file (`.txt` when the lyrics are not synced) beside every track, not only Opus.
-- **Naming:** `{albumartist}` works in folder and file names (same as in Antra-GO).
-- **Sources page shows "Down, restocking"** when the free accounts for a source are being replaced, and the next source is tried.
-- **A maximised window is filled:** pages no longer stop at a fixed width with an empty band beside them. The sidebar has one fold button (the Antra mark at the top); folded, an unfold button sits above Settings.
-- **Linux keeps its own title bar:** some window managers drew theirs over the app's, so there were two headers with two sets of buttons. On Linux the window now uses the system title bar only.
-- **The welcome screen** shows the Antra mark.
-- **One window at a time:** starting Antra again brings the open window back instead of running a second copy on the same queue.
-- The Apple Music country list is sorted by name (thanks @uzun0ff, [#111](https://github.com/antraverse/Antra/pull/111)).
-- The GitHub project moved to [antraverse/Antra](https://github.com/antraverse/Antra); links and the updater point there.
+- **Sources page:** a new sidebar page lists every source, the best quality it gives, which links you can paste and whether it works right now ("Down, restocking" while a source's free accounts are being replaced). It links to your source settings and compares Antra with Antra-GO.
+- **Fewer missed tracks:**
+  - when no other source has a track, Antra tries Apple Music last and saves it as FLAC (ALAC converted without loss);
+  - a song no source has under its own ISRC (a remaster only one store carries) is looked up again under its other ISRC;
+  - titles made only of symbols now match;
+  - an explicit track no longer downloads as the clean version;
+  - a Qobuz link keeps the remaster or edition you linked ([#91](https://github.com/antraverse/Antra/issues/91));
+  - TIDAL and Qobuz playlist links wait longer for their track list instead of failing.
+- **Downloads recover on their own:** a track that fails because the connection dropped is retried automatically, and a stalled download resumes instead of hanging. When a free source is busy, the track waits and says where it is ("Waiting for TIDAL, #3 of 9 in line"), then tries again by itself. A resumed download first checks that the file on the server did not change, and a lossless download stops early when the stream turns out to be AAC, E-AC-3 or Opus, so the next source is tried sooner.
+- **Downloads page:** what is downloading or waiting is on top, and finished releases sit below as tiles that grow with the window (the most recently ended first), with **Clear finished**. A tile opens its summary and keeps Retry failed and Show in folder. The summary pop-up can be turned off, and **Show all / Hide all tracks** opens every track list at once ([#113](https://github.com/antraverse/Antra/issues/113)).
+- **Reset Antra** (**Settings → About**): signs you out, deletes Antra's settings, queue, history, caches and saved sign-in on this computer, and restarts it as a fresh install. Your music files are not touched.
+- **Report an issue** (**Settings → About**): opens a new GitHub issue filled in with the app version, your system and the last log lines, with keys, tokens and your home folder taken out. Nothing is sent until you submit it on GitHub.
+- **Covers fixed in MP3 and Opus files** ([#112](https://github.com/antraverse/Antra/issues/112)): MP3 covers showed as blank (0x0) in other players and tag editors, and Opus files had no cover at all. Download a track again to get a readable cover. YouTube Music songs now get the cover, track number and track total of the album they are on, instead of the video thumbnail.
+- **Clearer messages:**
+  - sign-in says why it failed and how long to wait (3.0.0 said only "Signing in did not work"). Most often the account is new: a new account can use the app about 1 hour after it is created, and a VPN does not change that. It also names too many devices, and too many sign-ins from one network, which is common on shared VPN addresses;
+  - a pasted link that cannot be opened says why;
+  - an Audible link says audiobooks are not supported;
+  - a SoundCloud track with no store copy says it may be a SoundCloud-only upload;
+  - a missing music folder says it may be on a drive that is not connected;
+  - messages wrap instead of being cut off.
+- **Window and layout:**
+  - a maximised window is filled to the edge, and the title bar fits the narrowest window;
+  - the sidebar has one fold button (the Antra mark at the top);
+  - on Linux the window uses the system title bar only, instead of two headers with two sets of buttons;
+  - starting Antra again brings the open window back instead of running a second copy on the same queue;
+  - the welcome screen shows the Antra mark.
+- **Player and Log:** ALAC plays in the built-in player on Windows, and on Linux the player converts audio the system cannot decode, so previews are not silent. The Log window works on Windows (it was always empty) and shows what each source answered.
+- **More:**
+  - a lyrics switch saves a `.lrc` file (`.txt` when not synced) beside every track;
+  - `{albumartist}` works in folder and file names;
+  - Apple Music albums show the length and explicit tag of songs that cannot be streamed;
+  - Cancel all on a restored queue no longer leaves the next download paused;
+  - the Apple Music country list is sorted by name (thanks @uzun0ff, [#111](https://github.com/antraverse/Antra/pull/111));
+  - [PRIVACY.md](https://github.com/antraverse/Antra/blob/main/PRIVACY.md) lists every server the app talks to and what each keeps.
+- **New home on GitHub:** the project moved to [antraverse/Antra](https://github.com/antraverse/Antra); links and the updater point there.
 
-### Downloads
+> **About Soulseek:** the network runs on sharing, and the files on it belong to the people who share them. Use it fairly: download what you need, at a pace that leaves room for others, and share back. Downloading copyrighted music you have no right to may be illegal where you live, and you alone are responsible for what you download. Soulseek stays off until you turn it on.
+
+> **Heads up:** these builds are not code-signed or notarized yet. Windows may show a SmartScreen warning (**More info → Run anyway**), and macOS may block the first launch (see **macOS install** below).
+
+## Downloads
+
+[![Windows](https://img.shields.io/github/downloads/antraverse/Antra/v3.0.1/Antra.exe?display_name=true&logo=windows&label=Windows&style=for-the-badge&color=0078D6)](https://github.com/antraverse/Antra/releases/download/v3.0.1/Antra.exe)
+[![macOS Apple Silicon](https://img.shields.io/github/downloads/antraverse/Antra/v3.0.1/Antra-macOS.dmg?display_name=true&logo=apple&label=macOS+Apple+Silicon&style=for-the-badge&color=111111)](https://github.com/antraverse/Antra/releases/download/v3.0.1/Antra-macOS.dmg)
+[![macOS Intel](https://img.shields.io/github/downloads/antraverse/Antra/v3.0.1/Antra-macOS-Intel.dmg?display_name=true&logo=apple&label=macOS+Intel&style=for-the-badge&color=555555)](https://github.com/antraverse/Antra/releases/download/v3.0.1/Antra-macOS-Intel.dmg)
+[![Linux](https://img.shields.io/github/downloads/antraverse/Antra/v3.0.1/Antra-Linux.AppImage?display_name=true&logo=linux&label=Linux&style=for-the-badge&color=FCC624&logoColor=black)](https://github.com/antraverse/Antra/releases/download/v3.0.1/Antra-Linux.AppImage)
+[![Flatpak](https://img.shields.io/github/downloads/antraverse/Antra/v3.0.1/Antra-Linux.flatpak?display_name=true&logo=flatpak&label=Flatpak&style=for-the-badge&color=4A90D9&logoColor=white)](https://github.com/antraverse/Antra/releases/download/v3.0.1/Antra-Linux.flatpak)
+
+## Files
 
 - `Antra.exe`: Windows 10+. One file, nothing else to install.
-- `Antra-macOS.dmg`: macOS, Apple Silicon.
-- `Antra-macOS-Intel.dmg`: macOS, Intel.
-- `Antra-Linux.flatpak`: Linux, nothing else to install (`flatpak install --user ./Antra-Linux.flatpak`).
-- `Antra-Linux.AppImage`: Linux; needs `webkit2gtk-4.1` (Ubuntu/Debian `libwebkit2gtk-4.1-0`, Arch `webkit2gtk-4.1`, Fedora `webkit2gtk4.1`).
-- `*.app.tar.gz`, `latest.json(.sig)`: used by the in-app updater; you do not need to download these.
-- `SHA256SUMS.txt`: checksums of every file above (`sha256sum -c --ignore-missing SHA256SUMS.txt`).
+- `Antra-macOS.dmg`: macOS, Apple Silicon
+- `Antra-macOS-Intel.dmg`: macOS, Intel
+- `Antra-Linux.AppImage`: Linux, needs `webkit2gtk-4.1`
+- `Antra-Linux.flatpak`: Linux (Flatpak, bundles WebKit)
+- `SHA256SUMS.txt`: checksums of every file here (`sha256sum -c --ignore-missing SHA256SUMS.txt`)
+- `*.app.tar.gz`, `latest.json(.sig)`, `manifests.zip`: used by the in-app updater and package managers; you do not need to download these.
 
-From 3.0 on, Antra updates itself: it checks for a new version at start and every few hours, and installs only what the release key signed (Settings > About; the Flatpak does not update itself, so install the new file from here).
+Everything Antra at [antraverse.app](https://antraverse.app/) · join the community on [Telegram](https://t.me/antraaverse) and [Discord](https://discord.gg/gAJ3QymUta) · support Antra on [Patreon](https://patreon.com/AntraVerse)
 
 <details>
-<summary>macOS first launch</summary>
+<summary>Linux install</summary>
 
-The build is not notarized. If macOS says it cannot verify Antra: open `Applications`, right-click `Antra`, choose `Open`, then `Open` again. If that is not offered, use `System Settings → Privacy & Security → Open Anyway`.
+**Flatpak (recommended - nothing else to install):**
+```bash
+flatpak install --user ./Antra-Linux.flatpak
+flatpak run io.github.anandprtp.Antra
+```
+The Flatpak bundles WebKitGTK via `org.gnome.Platform`, so there is no
+`webkit2gtk` package to install first. Flathub's GNOME runtime is pulled in
+automatically on first install if you do not already have it. The Flatpak does
+not update itself: install the new file from here.
+
+---
+
+**AppImage:** download `Antra-Linux.AppImage`, then install the WebKit dependency for your distro:
+
+**Ubuntu/Debian:**
+```bash
+sudo apt install libwebkit2gtk-4.1-0
+```
+**Arch Linux:**
+```bash
+sudo pacman -S webkit2gtk-4.1
+```
+**Fedora:**
+```bash
+sudo dnf install webkit2gtk4.1
+```
+
+Then make executable and run:
+```bash
+chmod +x Antra-Linux.AppImage
+./Antra-Linux.AppImage
+```
+
+If Ubuntu blocks running it from `~/Downloads`, move it first:
+```bash
+mv ~/Downloads/Antra-Linux.AppImage ~/
+cd ~
+chmod +x Antra-Linux.AppImage
+./Antra-Linux.AppImage
+```
 
 </details>
 
-### Third-party software
+<details>
+<summary>macOS install</summary>
 
-Every build ships `ffmpeg` ([FFmpeg-Audio](https://github.com/antraverse/FFmpeg-Audio), audio-only FFmpeg 9.1, LGPL 2.1 or later, with LAME and Opus) and `fpcalc` ([Chromaprint](https://github.com/acoustid/chromaprint) 1.6.1, LGPL 2.1 or later). Their source and licences are linked from `licenses/` in each download and from **Settings → About**.
+Download the DMG for your Mac (`Antra-macOS.dmg` for Apple Silicon, `Antra-macOS-Intel.dmg` for Intel), open it, and drag `Antra` into your `Applications` folder.
 
-Community: [Telegram](https://t.me/antraaverse) · [Discord](https://discord.gg/gAJ3QymUta) · support on [Patreon](https://patreon.com/AntraVerse)
+This build is not notarized yet, so macOS may block the first launch with an "Apple could not verify" warning. To open it:
+
+1. Open `Applications`
+2. Right-click `Antra`
+3. Click `Open`
+4. Click `Open` again in the warning dialog
+
+If that is not offered, go to `System Settings → Privacy & Security` and click `Open Anyway`.
+
+If macOS says the app is damaged, run this once in Terminal:
+```bash
+xattr -dr com.apple.quarantine /Applications/Antra.app
+```
+
+</details>
+
+<details>
+<summary>Third-party software</summary>
+
+Every build ships `ffmpeg` ([FFmpeg-Audio](https://github.com/antraverse/FFmpeg-Audio), audio-only FFmpeg 9.1, LGPL 2.1 or later, with LAME and Opus) and `fpcalc` ([Chromaprint](https://github.com/acoustid/chromaprint) 1.6.1, LGPL 2.1 or later). Their source and licences are linked from **Settings → About**. [slskd](https://github.com/slskd/slskd) (AGPL 3.0) is not shipped: if you turn Soulseek on, Antra downloads its official release from GitHub and runs it unmodified.
+
+</details>

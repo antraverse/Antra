@@ -5,6 +5,8 @@ export const PATREON_URL = 'https://patreon.com/AntraVerse';
 export const GITHUB_URL = 'https://github.com/antraverse/Antra';
 // Where people with a Patreon key learn that keys unlock the separate Antra GO app (the README's comparison).
 export const COMPARE_URL = `${GITHUB_URL}#antra-or-antra-go`;
+// Antraverse's home page: the landing page for every Antra app (owner 2026-12-31).
+export const WEBSITE_URL = 'https://antraverse.app/';
 export const TELEGRAM_URL = 'https://t.me/antraaverse';
 export const DISCORD_URL = 'https://discord.gg/gAJ3QymUta';
 export const COMMUNITY = [

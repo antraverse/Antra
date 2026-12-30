@@ -92,6 +92,8 @@
   "report": "Report an issue",
   "report_help": "Opens a new GitHub issue with the app version, your system and the last log lines filled in. Keys, tokens, emails and your home folder are taken out. Nothing is sent until you submit it.",
   "report_button": "Report on GitHub…",
+  "website": "Website",
+  "website_help": "Antra's home: the desktop app, Antra Web, Antra-GO and the Android app, with news and help.",
   "reset": "Reset Antra",
   "reset_help": "Starts Antra over as a fresh install on this computer: you sign in again and set it up anew. Your music files are not touched.",
   "reset_button": "Reset and restart…",

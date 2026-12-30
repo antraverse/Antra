@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="README.md">← Back to README</a> &nbsp;·&nbsp;
+  <a href="https://antraverse.app/">Website</a> &nbsp;·&nbsp;
   <a href="https://github.com/antraverse/Antra/releases">Download</a> &nbsp;·&nbsp;
   <a href="https://patreon.com/AntraVerse">Support Development</a>
 </p>
@@ -190,7 +191,27 @@ Search for any artist by Spotify or Apple Music URL. Antra fetches their full di
 
 ## Download Queue
 
-Links you add wait in a queue that survives a restart (interrupted jobs come back paused, ready to resume). Free downloads run one track at a time, which keeps the free lane fair for everyone.
+Links you add wait in a queue that survives a restart (interrupted jobs come back paused, ready to resume). Free downloads run one track at a time, which keeps the free lane fair for everyone. What is downloading or waiting sits on top; finished releases sit below as tiles with their summary, Retry failed and Show in folder. When a free source is busy, a track waits its turn and says its place in line instead of failing.
+
+---
+
+## Soulseek (opt-in)
+
+An optional last source for rare albums, limited pressings and out-of-print releases. When no other source has a track, Antra searches the files people share on the Soulseek network, through its own copy of [slskd](https://github.com/slskd/slskd) (downloaded once, about 55 MB). The Downloads card shows your place in the other person's upload queue, then the download, and **See in slskd** opens slskd's own page. Vinyl rips are never used.
+
+> The Soulseek network runs on sharing, and the files on it belong to the people who share them. Use it fairly and share back. You alone are responsible for what you download.
+
+---
+
+## Upgrade to 24-bit
+
+In Downloaded Music, an album with 16-bit FLAC files can be upgraded: Antra looks for a 24-bit master of each file and replaces a file only after the new one is checked (same length, real 24-bit). Your own tags and cover stay. A **Highest sample rate** setting keeps files at or under a rate you choose.
+
+---
+
+## Reset Antra
+
+**Settings → About → Reset Antra** signs you out, deletes the app's settings, queue, history, caches and saved sign-in on this computer, and restarts Antra as a fresh install. Your music files are never touched.
 
 ---
 
