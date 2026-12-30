@@ -2,7 +2,9 @@
   // Settings > About: version, whether FFmpeg was found, and the licences of what ships in the window.
   import { onMount } from 'svelte';
   import { t } from '../../lib/i18n';
-  import { Version, FFmpegFound, ReportIssue } from '../../lib/api';
+  import { Version, FFmpegFound, ReportIssue, ResetApp } from '../../lib/api';
+  import Dialog from '../../components/ui/Dialog.svelte';
+  import { toast } from '../../lib/toast';
   import Row from '../../components/settings/Row.svelte';
   import ImportPrompt from '../../components/import/ImportPrompt.svelte';
   import Switch from '../../components/ui/Switch.svelte';
@@ -19,6 +21,13 @@
   const off = $derived($update?.state === 'off');
   const moving = $derived($update?.state === 'checking' || $update?.state === 'downloading');
   let importOpen = $state(false);
+  // Reset Antra (owner 2026-12-31): clears what the app keeps here and restarts it fresh; the music folder stays
+  let resetOpen = $state(false);
+  let resetting = $state(false);
+  async function reset() {
+    resetting = true;
+    try { await ResetApp(); } catch (e) { resetting = false; resetOpen = false; toast(t('settings.reset_failed', { why: String(e) }), { tone: 'error' }); }
+  }
 
   let version = $state('');
   let ffmpeg = $state<boolean | null>(null);
@@ -77,6 +86,15 @@
     <button class="btn imp" onclick={() => void ReportIssue().catch(() => {})}>{t('settings.report_button')}</button>
   </Row>
 </div>
+<div data-key="reset">
+  <Row label={t('settings.reset')} help={t('settings.reset_help')}>
+    <button class="btn imp" onclick={() => (resetOpen = true)}>{t('settings.reset_button')}</button>
+  </Row>
+</div>
+<Dialog bind:open={resetOpen} title={t('settings.reset_title')}>
+  {t('settings.reset_confirm')}
+  {#snippet actions()}<button class="btn quiet" data-initial disabled={resetting} onclick={() => (resetOpen = false)}>{t('settings.reset_cancel')}</button><button class="btn primary" disabled={resetting} onclick={() => void reset()}>{resetting ? t('settings.reset_working') : t('settings.reset_go')}</button>{/snippet}
+</Dialog>
 <div data-key="licences">
   <Row label={t('settings.licences')}>
     <dl class="t-14">{#each LICENCES as [name, lic, file] (name)}<dt>{name}</dt><dd class="ink-2">{#if file}<details ontoggle={(e) => (e.currentTarget as HTMLDetailsElement).open && loadText(file)}><summary>{lic}</summary><pre class="t-12 lic">{texts[file] ?? ''}</pre></details>{:else}{lic}{/if}</dd>{/each}</dl>

@@ -22,6 +22,7 @@ var assets embed.FS
 func main() {
 	applog.Install()
 	applyDevOverrides(os.Getenv)
+	resetAtStart() // Settings > Reset Antra restarted us: clear the old data before the window exists
 	app := NewApp()
 	app.wire()
 	err := wails.Run(&options.App{

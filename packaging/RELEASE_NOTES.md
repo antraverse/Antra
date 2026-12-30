@@ -18,6 +18,7 @@ Fixes and small improvements to Antra 3. Your settings, queue and library carry 
 - **Busy sources wait in line:** when a free source is busy, the track waits and says where it is ("Waiting for TIDAL, #3 of 9 in line"), then tries again on its own instead of failing.
 - **Safer resume:** a resumed download first checks that the file on the server did not change, so parts of two different files are never joined. A lossless download stops early when the stream turns out to be AAC, E-AC-3 or Opus, and the next source is tried, instead of downloading the whole file first.
 - **Qobuz links keep their edition** ([#91](https://github.com/antraverse/Antra/issues/91)): a Qobuz link downloads the remaster or edition you linked.
+- **Reset Antra** (Settings > About): signs you out, deletes Antra's settings, queue, history, caches and saved sign-in on this computer, and restarts it as a fresh install. Your music files are not touched.
 - **Report an issue** (Settings): opens a new GitHub issue filled in with the app version, your system and the last log lines, secrets removed. Nothing is sent until you submit it on GitHub.
 - **[PRIVACY.md](https://github.com/antraverse/Antra/blob/main/PRIVACY.md)** lists every server the app talks to and what each keeps.
 - **Apple Music albums** show the length and explicit tag of songs that cannot be streamed.

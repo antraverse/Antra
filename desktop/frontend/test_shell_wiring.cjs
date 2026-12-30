@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 const R = (p) => fs.readFileSync(path.join(__dirname, p), 'utf8');
 const files = { app: 'src/App.svelte', dl: 'src/views/Downloads/Downloads.svelte', set: 'src/views/Settings/Settings.svelte',
-  main: 'src/main.ts', win: 'src/lib/api/window.ts', strip: 'src/components/shell/TitleStrip.svelte', start: 'src/views/Start/Start.svelte',
+  main: 'src/main.ts', win: 'src/lib/api/window.ts', strip: 'src/components/shell/TitleStrip.svelte', about: 'src/views/Settings/About.svelte', start: 'src/views/Start/Start.svelte',
   group: 'src/components/downloads/Group.svelte' };
 
 function walk(d, out = []) {
@@ -47,6 +47,8 @@ function checks(src) {
   ok('fonts applied at start', /initFont\(\)/.test(src.main));
   ok('frameless window draws its buttons', /export const FRAMELESS = true/.test(src.win));
   ok('narrow window: search shrinks, links and name give way, window buttons never shrink (QA301-B8)', /min-width: 0; flex: 0 1 auto;/.test(src.strip) && /@media \(max-width: 1000px\) \{ \.links, \.nm \{ display: none; \}/.test(src.strip) && /\.win \{ display: flex; height: 100%; flex: none; \}/.test(src.strip));
+  { const L = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'src/locales/en/settings.json'), 'utf8'));
+    ok('Reset Antra asks first, then calls ResetApp (owner 2026-12-31)', /onclick=\{\(\) => \(resetOpen = true\)\}/.test(src.about) && /await ResetApp\(\)/.test(src.about) && src.about.indexOf('await ResetApp()') < src.about.indexOf('<Dialog bind:open={resetOpen}') && /music folder/.test(L.reset_confirm) && /cannot be undone/.test(L.reset_confirm)); }
   ok('only Windows draws its own window buttons (Linux keeps the WM bar, owner 2026-12-31)', /ownButtons = \(os: string\): boolean => FRAMELESS && os === 'windows'/.test(src.win) && /\{#if ownButtons\(os\)\}/.test(src.strip));
   ok('nothing listens to download:* events', !all.some(([, s]) => /EventsOn\(['"]download:/.test(s)));
   ok('cover light stopped on teardown', /return \(\) => \{[^}]*stopArtworkTheme\(\)/.test(src.app));
