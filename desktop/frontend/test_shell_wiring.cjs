@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 const R = (p) => fs.readFileSync(path.join(__dirname, p), 'utf8');
 const files = { app: 'src/App.svelte', dl: 'src/views/Downloads/Downloads.svelte', set: 'src/views/Settings/Settings.svelte',
-  main: 'src/main.ts', win: 'src/lib/api/window.ts', start: 'src/views/Start/Start.svelte',
+  main: 'src/main.ts', win: 'src/lib/api/window.ts', strip: 'src/components/shell/TitleStrip.svelte', start: 'src/views/Start/Start.svelte',
   group: 'src/components/downloads/Group.svelte' };
 
 function walk(d, out = []) {
@@ -46,6 +46,7 @@ function checks(src) {
   ok('Settings takes the palette flash', /flashSetting\.subscribe/.test(src.set) && /const k = flashKey \?\? where\.key/.test(src.set));
   ok('fonts applied at start', /initFont\(\)/.test(src.main));
   ok('frameless window draws its buttons', /export const FRAMELESS = true/.test(src.win));
+  ok('only Windows draws its own window buttons (Linux keeps the WM bar, owner 2026-12-31)', /ownButtons = \(os: string\): boolean => FRAMELESS && os === 'windows'/.test(src.win) && /\{#if ownButtons\(os\)\}/.test(src.strip));
   ok('nothing listens to download:* events', !all.some(([, s]) => /EventsOn\(['"]download:/.test(s)));
   ok('cover light stopped on teardown', /return \(\) => \{[^}]*stopArtworkTheme\(\)/.test(src.app));
   ok('a step change focuses the new heading', /shownStep !== step\) void tick\(\)\.then\(\(\) => document\.getElementById\('fr-step'\)\?\.focus\(\)\)/.test(src.start) && (src.start.match(/id="fr-step" class="t-20" tabindex="-1"/g) || []).length === 2);

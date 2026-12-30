@@ -7,7 +7,7 @@
   import Icon from '../ui/Icon.svelte';
   import Mark from './Mark.svelte';
   import { goBack, goForward, canBack, canForward, route } from '../../lib/route';
-  import { minimise, toggleMaximise, isMaximised, quit, platform, FRAMELESS } from '../../lib/api/window';
+  import { minimise, toggleMaximise, isMaximised, quit, platform, FRAMELESS, ownButtons } from '../../lib/api/window';
   import { t } from '../../lib/i18n';
   import { rail, toggleRail } from '../../lib/rail';
   import { COMMUNITY } from '../../lib/links';
@@ -67,7 +67,7 @@
     </div>
   {/if}
   {#if status}<div class="slot" style="--wails-draggable: no-drag">{@render status()}</div>{/if}
-  {#if FRAMELESS && !mac}
+  {#if ownButtons(os)}
     <div class="win" style="--wails-draggable: no-drag">
       <button aria-label={t('shell.win.minimise')} onclick={minimise}><svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" /></svg></button>
       <button aria-label={maxed ? t('shell.win.restore') : t('shell.win.maximise')} onclick={() => { toggleMaximise(); setTimeout(syncMax, 120); }}>

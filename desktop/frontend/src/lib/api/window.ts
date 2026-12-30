@@ -1,9 +1,11 @@
 // Window chrome for the title strip (from Antra-GO's lib/api/window.ts), behind the same single door as the bindings.
 import { WindowMinimise, WindowToggleMaximise, WindowIsMaximised, Quit, Environment } from './index';
 
-// The app draws its own window chrome (main.go: frameless on Windows/Linux, hidden-inset native bar on macOS,
-// where the strip only leaves room for the traffic lights). Keep in step with main.go frameless().
+// The app draws its own window chrome on Windows only (main.go frameless(): hidden-inset native bar on macOS, where the
+// strip leaves room for the traffic lights; the window manager's own bar on Linux). Keep in step with main.go.
 export const FRAMELESS = true;
+/** Whether the strip draws minimise / maximise / close on this OS (only Windows is frameless). */
+export const ownButtons = (os: string): boolean => FRAMELESS && os === 'windows';
 
 const safe = <T>(f: () => T, d: T): T => { try { return f(); } catch { return d; } };
 

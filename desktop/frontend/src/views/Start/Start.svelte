@@ -3,6 +3,7 @@
   // 1 sign in, 2 choose the music folder. Skip exists only at step 2, once signed in.
   import { onMount, tick } from 'svelte';
   import SignInStep from '../../components/firstrun/SignInStep.svelte';
+  import Mark from '../../components/shell/Mark.svelte';
   import Icon from '../../components/ui/Icon.svelte';
   import { accountStatus, getLibrary, pickLibrary } from '../../lib/account';
   import { go } from '../../lib/route';
@@ -40,7 +41,7 @@
 
 <main class="fr" aria-labelledby="fr-title">
   <div class="inner">
-    <div class="disc" aria-hidden="true"></div>
+    <div class="logo" aria-hidden="true"><Mark /></div>
     <h1 id="fr-title" class="t-display">{t('start.title')}</h1>
     <p class="t-16 ink-2 line">{t('start.line')}</p>
 
@@ -70,7 +71,11 @@
   /* fills the window under the title strip (.page pads 16 + 48), so the card sits centred, not in the top half */
   .fr { display: grid; place-items: center; padding: 32px 0; min-height: calc(100vh - var(--title-h) - 64px); }
   .inner { width: min(640px, 100%); display: flex; flex-direction: column; align-items: flex-start; container-type: inline-size; }
-  .disc { width: 56px; height: 56px; border-radius: 50%; background: var(--light); box-shadow: inset 0 0 0 16px var(--ground), inset 0 0 0 19px var(--light); margin-bottom: 28px; }
+  /* the Antra mark (was Antra-GO's disc), floating like the website's marks (owner 2026-12-31) */
+  .logo { width: 64px; height: 64px; margin-bottom: 28px; animation: float 5s ease-in-out infinite; filter: drop-shadow(0 6px 18px rgb(34 211 238 / .28)); }
+  .logo :global(.mark) { width: 64px; height: 64px; }
+  @keyframes float { 50% { transform: translateY(-8px); filter: drop-shadow(0 12px 26px rgb(34 211 238 / .42)); } }
+  @media (prefers-reduced-motion: reduce) { .logo { animation: none; } }
   h1 { font-size: clamp(40px, 9cqi, 72px); }
   .line { margin-top: 14px; }
   .panel { width: 100%; margin-top: 40px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }

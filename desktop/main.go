@@ -75,5 +75,7 @@ func (a *App) focusWindow() {
 	wruntime.WindowShow(a.ctx)
 }
 
-// frameless: Windows and Linux get the title strip's own buttons; macOS keeps its native traffic lights (hidden-inset bar).
-func frameless(goos string) bool { return goos != "darwin" }
+// frameless: Windows gets the title strip's own buttons; macOS keeps its native traffic lights (hidden-inset bar).
+// Linux keeps the window manager's own title bar: many WMs draw it on a frameless window anyway, which gave two
+// headers with two sets of buttons (owner 2026-12-31).
+func frameless(goos string) bool { return goos == "windows" }

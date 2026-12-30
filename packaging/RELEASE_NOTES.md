@@ -27,6 +27,8 @@ Fixes and small improvements to Antra 3. Your settings, queue and library carry 
 - **Naming:** `{albumartist}` works in folder and file names (same as in Antra-GO).
 - **Sources page shows "Down, restocking"** when the free accounts for a source are being replaced, and the next source is tried.
 - **A maximised window is filled:** pages no longer stop at a fixed width with an empty band beside them. The sidebar has one fold button (the Antra mark at the top); folded, an unfold button sits above Settings.
+- **Linux keeps its own title bar:** some window managers drew theirs over the app's, so there were two headers with two sets of buttons. On Linux the window now uses the system title bar only.
+- **The welcome screen** shows the Antra mark.
 - **One window at a time:** starting Antra again brings the open window back instead of running a second copy on the same queue.
 - The Apple Music country list is sorted by name (thanks @uzun0ff, [#111](https://github.com/antraverse/Antra/pull/111)).
 - The GitHub project moved to [antraverse/Antra](https://github.com/antraverse/Antra); links and the updater point there.
