@@ -292,6 +292,8 @@ const S = (jobs, extra = {}) => ({ paused: false, reason: '', reset_at: null, jo
   // owner 2026-12-31: running and queued on top, finished below as tiles with Clear finished
   ok('active cards come before the finished tiles', dlv.indexOf('{#each active as job') > 0 && dlv.indexOf('{#each active as job') < dlv.indexOf('{#each ended as job'));
   ok('finished jobs are split off, newest first', /filter\(\(j\) => !finished\(j\)\)/.test(dlv) && /filter\(finished\)\.reverse\(\)/.test(dlv));
+  const grpSl = fs.readFileSync(path.join(__dirname, 'src/components/downloads/Group.svelte'), 'utf8');
+  ok('a job on Soulseek offers See in slskd, opening its web page', /r\.source === 'soulseek' \|\| !!r\.wait\?\.peer/.test(grpSl) && /\{#if onSoulseek\}/.test(grpSl) && /await OpenSoulseekWeb\(\)/.test(grpSl));
   ok('Clear finished sits with the finished tiles', dlv.indexOf("downloads.queue.clear'") > dlv.indexOf('class="fin"'));
   ok('every card follows the view open state', /open=\{isOpen\(\$expanded, job\.id, \$tracksOpen\)\}/.test(dlv));
   ok('a card toggle goes to the view, not local state', /onclick=\{\(\) => ontoggle\(job\.id, !open\)\}/.test(grp) && !/let open = \$state/.test(grp));

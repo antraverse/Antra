@@ -93,6 +93,8 @@
     "cancel": "Cancel",
     "cancel_label": "Cancel {name}",
     "retry_failed": "Retry failed",
+    "slskd": "See in slskd",
+    "slskd_failed": "Couldn't open the Soulseek page. Is Soulseek on in Settings?",
     "summary": "Summary",
     "cover": "{name}: {done} of {total} saved"
   },

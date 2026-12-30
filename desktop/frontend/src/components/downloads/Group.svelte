@@ -8,6 +8,8 @@
   import TrackRows from './TrackRows.svelte';
   import { jobCounts, jobProgress, finished, etaText, sourcesLine, EXPORT_FORMATS, type Job } from '../../lib/downloads';
   import { lightFor, localLight } from '../../lib/light';
+  import { OpenSoulseekWeb, SoulseekStatus } from '../../lib/api';
+  import { toast } from '../../lib/toast';
   import { t } from '../../lib/i18n';
 
   // `open` (the track list) is the view's, so Show all / Hide all can set every job at once (issue 113)
@@ -38,6 +40,16 @@
     return t('downloads.job.running', { title: c.running.title }) + (eta ? ` · ${eta}` : '');
   });
 
+  // owner 2026-12-31: Soulseek's own page shows the whole transfer (peers, queue, speed); offer it where Soulseek is at work
+  const onSoulseek = $derived(job.rows.some((r) => r.source === 'soulseek' || !!r.wait?.peer));
+  async function openSlskd() {
+    try {
+      const st = (await SoulseekStatus()) as { web_user: string; web_pass: string };
+      await OpenSoulseekWeb();
+      if (st.web_user) toast(t('settings.slsk_web_help', { user: st.web_user, pass: st.web_pass }));
+    } catch { toast(t('downloads.job.slskd_failed'), { tone: 'error' }); }
+  }
+
   const exportItems = (): MenuItem[] => EXPORT_FORMATS.map((f) => ({ label: t(`downloads.export.${f}`), run: () => onexport(job.id, f) }));
 
   let el: HTMLElement;
@@ -61,6 +73,7 @@
         {#if job.rows.length}<button class="btn quiet tog" aria-expanded={open} aria-controls="r-{job.id}" onclick={() => ontoggle(job.id, !open)}>
           {open ? t('downloads.job.hide') : t('downloads.job.show', { count: c.total })}<Icon name="chevron-down" size={16} class={open ? 'up' : ''} />
         </button>{/if}
+        {#if onSoulseek}<button class="btn quiet" onclick={() => void openSlskd()}>{t('downloads.job.slskd')}</button>{/if}
         {#if !over}<button class="btn quiet" aria-label={t('downloads.job.cancel_label', { name: job.name })} onclick={() => oncancel(job.id)}>{t('downloads.job.cancel')}</button>{/if}
         {#if over && c.failed}<button class="btn quiet" onclick={() => onretryfailed(job.id)}><Icon name="retry" size={16} />{t('downloads.job.retry_failed')}</button>{/if}
         {#if over && job.summary}<button class="btn quiet" onclick={() => onsummary(job.id)}>{t('downloads.job.summary')}</button>

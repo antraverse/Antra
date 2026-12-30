@@ -17,6 +17,7 @@ const SAB = [
   [T, D, 'listed(jobs).every(', 'jobs.every(', 'a job without rows blocks Show all'],
   [T, 'src/views/Downloads/Downloads.svelte', 'expanded.set(setAll(active, !everyOpen))', 'expanded.set(setAll(active, everyOpen))', 'Show all does nothing'],
   [T, 'src/views/Downloads/Downloads.svelte', 'const ended = $derived($queue.jobs.filter(finished).reverse());', 'const ended = $derived($queue.jobs.filter(finished));', 'finished tiles oldest first'],
+  [T, 'src/components/downloads/Group.svelte', "{#if onSoulseek}", "{#if false}", 'See in slskd never shows'],
   [T, 'src/components/downloads/Group.svelte', 'onclick={() => ontoggle(job.id, !open)}', 'onclick={() => ontoggle(job.id, open)}', 'a card toggle never flips'],
   [T, 'src/components/downloads/Group.svelte', '{#if src}<p class="t-12 src num">{src}</p>{/if}', '', 'card hides the per-service line'],
   [T, D, "j.state === 'running' || (j.state === 'queued' && !s.paused)", "j.state === 'running' || j.state === 'queued'", 'a paused queue polls at 500 ms'],
