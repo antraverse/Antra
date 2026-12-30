@@ -3,6 +3,7 @@ package direct
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -31,6 +32,7 @@ type fakeSlskd struct {
 	files     map[string]slskd.File
 	unsaved   int  // the first N responses reads come back empty, as while slskd is still saving a stopped search
 	early     bool // the search was deleted while its responses were still unsaved
+	gradual   bool // a transfer is queued (#3), then half done, then finished
 }
 
 func (f *fakeSlskd) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -68,18 +70,25 @@ func (f *fakeSlskd) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == "GET" && seg[0] == "transfers":
 		user := seg[2]
 		f.polls[user]++
-		st := "Queued, Remotely"
+		st, done, place := "Queued, Remotely", int64(0), (*int)(nil)
+		file := f.files[user]
+		switch {
+		case f.gradual && f.polls[user] == 1:
+			place = new(int)
+			*place = 3
+		case f.gradual && f.polls[user] == 2:
+			st, done = "InProgress", file.Size/2
+		}
 		if user == "bad" {
 			st = "Completed, Rejected"
-		} else if f.polls[user] > 1 {
-			file := f.files[user]
+		} else if f.polls[user] > 1 && !(f.gradual && f.polls[user] == 2) {
 			parts := split(file.Filename)
 			d := filepath.Join(f.dir, parts[len(parts)-2])
 			os.MkdirAll(d, 0o755)
 			os.WriteFile(filepath.Join(d, parts[len(parts)-1]), []byte(strings.Repeat("x", int(file.Size))), 0o644)
 			st = "Completed, Succeeded"
 		}
-		json.NewEncoder(w).Encode(slskd.Transfer{ID: seg[3], Username: user, State: st})
+		json.NewEncoder(w).Encode(slskd.Transfer{ID: seg[3], Username: user, State: st, BytesTransferred: done, PlaceInQueue: place})
 	case r.Method == "DELETE" && seg[0] == "transfers":
 		f.cancelled = append(f.cancelled, seg[2])
 	default:
@@ -163,6 +172,36 @@ func TestSoulseekWaitsForSavedResponses(t *testing.T) {
 	}
 	if fk.early || len(fk.deleted) != 1 {
 		t.Fatalf("deleted %v, while unsaved %v", fk.deleted, fk.early)
+	}
+}
+
+// QA301-B3: the peer transfer is reported while it runs: the upload-queue place, then the bytes.
+func TestSoulseekReportsPeerTransfer(t *testing.T) {
+	fk := &fakeSlskd{dir: t.TempDir(), polls: map[string]int{}, files: map[string]slskd.File{}, gradual: true, responses: []slskd.Response{
+		{Username: "good", HasFreeUploadSlot: true, Files: []slskd.File{{Filename: `Daft Punk\Discovery\01 - One More Time.flac`,
+			Size: 300, Length: 320, BitDepth: 16, SampleRate: 44100}}},
+	}}
+	srv := httptest.NewServer(fk)
+	defer srv.Close()
+	c := slskd.NewClient(srv.URL, "k")
+	s := fastSoulseek(func(context.Context) (*slskd.Client, string, error) { return c, fk.dir, nil })
+	tr := meta.Track{Title: "One More Time", Artists: []string{"Daft Punk"}, Album: "Discovery", DurationMs: 320_000}
+	rs, err := s.Search(context.Background(), tr, format.FLAC)
+	if err != nil || len(rs) != 1 {
+		t.Fatalf("search: %v %v", rs, err)
+	}
+	var log []string
+	ctx := WithPeerReport(context.Background(), PeerReport{
+		Queued:   func(peer string, place int) { log = append(log, fmt.Sprintf("queued %s #%d", peer, place)) },
+		Progress: func(d, tot int64) { log = append(log, fmt.Sprintf("%d/%d", d, tot)) },
+	})
+	st, err := s.Open(ctx, rs[0], 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Body.Close()
+	if strings.Join(log, ", ") != "queued good #3, 150/300" {
+		t.Fatalf("reports: %v", log)
 	}
 }
 

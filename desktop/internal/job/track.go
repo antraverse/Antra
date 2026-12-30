@@ -660,7 +660,15 @@ again:
 				}
 				key += "::" + ident
 			}
-			open = func(ctx context.Context, from int64) (*freelane.Stream, error) { return src.Open(ctx, r, from) }
+			svc := s.Service
+			open = func(ctx context.Context, from int64) (*freelane.Stream, error) {
+				// QA301-B3: a source that fetches before it streams shows its peer transfer on the row
+				ctx = direct.WithPeerReport(ctx, direct.PeerReport{
+					Queued:   func(peer string, place int) { reportWait(ctx, Wait{Service: svc, Peer: peer, Position: place}) },
+					Progress: progress,
+				})
+				return src.Open(ctx, r, from)
+			}
 		}
 		claim(part, key)
 		claimed = true
