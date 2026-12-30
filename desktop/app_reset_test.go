@@ -24,7 +24,7 @@ func TestResetClearsAppDataOnly(t *testing.T) {
 	root := t.TempDir()
 	cfg, cache := filepath.Join(root, "Roaming"), filepath.Join(root, "Local")
 	music := filepath.Join(root, "Music", "Daft Punk", "a.flac")
-	p := planReset(cfg, cache, "Antra", `C:\Apps\Antra.exe`, "windows")
+	p := planReset(cfg, cache, "Antra", filepath.Join(root, "Apps", "Antra.exe"), "windows") // native path: CI runs this on Linux
 	for _, f := range []string{"settings.json", "device.key", "session.json", "at.json", "free-queue.json", "free-history.json", "lyrics_cache.json", "sub/x.json",
 		"history.json", "config.json", "dev/settings.json"} {
 		resetTouch(t, filepath.Join(p.Profile, f))
