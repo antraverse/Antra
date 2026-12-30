@@ -272,7 +272,7 @@ const S = (jobs, extra = {}) => ({ paused: false, reason: '', reset_at: null, jo
     ok('no_library banner', b && b.reason === 'no_library' && b.warn && b.action === 'resume' && b.text === 'Your music folder is not available. Reconnect it or choose another in Settings, then resume.', b); }
   // I4: enqueue without a music folder says so and offers the folder picker; other errors keep the generic copy
   { const c = D.queueErrorCopy('no_library');
-    ok('no folder copy', c.text === 'Choose a music folder first.' && c.folder === true, c);
+    ok('no folder copy', c.text === 'No music folder found. It may be on a drive that is not connected. Reconnect it or choose another folder.' && c.folder === true, c);
     const g = D.queueErrorCopy('that preview is gone');
     ok('other errors stay generic', g.text === "Couldn't add that to the queue." && g.folder === false, g);
     ok('error objects too', D.queueErrorCopy(new Error('no_library')).folder === true && D.queueErrorCopy(undefined).folder === false); }

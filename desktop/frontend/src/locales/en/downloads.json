@@ -42,7 +42,7 @@
     "cancel": "Cancel",
     "queued": "Added to the queue.",
     "queue_failed": "Couldn't add that to the queue.",
-    "no_library": "Choose a music folder first.",
+    "no_library": "No music folder found. It may be on a drive that is not connected. Reconnect it or choose another folder.",
     "choose_folder": "Choose folder"
   },
   "queue": {
